@@ -567,7 +567,7 @@ LLM — по факту: чистый прогон 01–05 на Haiku — $0.115
 | **P0. Local runtime** | автозапуск Builder API/worker, watchdog, health/алерты, бэкапы SQLite/storage, туннель StoryAudit, secrets, локальная Console | 8 (1.5–2 нед) | работает без VPS; зависит от домашнего ПК (осознанно) |
 | **P1. Идентичность и кейсы** | ✅ 2026-11-30: `clients/workspaces`, конверсия лида, bridge `sync-cases.py`, Console `/crm`, вход по паролю через Builder. Cookie-SSO между доменом и localhost не делали (local-first), webhook заменён polling-ом | 12 (2.5 нед) | «Открыть кейс» из CRM, статусы стадий в D1 |
 | **P2. Прогресс и ETA** | ✅ 2026-11-30: `task_runs` timing, `qa.progress` (phase/percent/ETA/tasks), baseline P50/P90, run bar и лог задач. `run_events` заменён на снимок `progress.tasks`; pause/cancel/retry — далее | 7 (1.5 нед) | честные % и ETA, переживает reload |
-| **P3. Stage Studio** | ✅ P3.1 2026-12-01: workspace-эндпоинт, документ из JSON, issues и гейт в одном окне. ✅ P3.2 2026-12-01: правка уровня A (`PATCH` + `If-Match`, автосейв, ревизии in_review/approved, AuditLog). ✅ P3.3 2026-12-01: уровень B — таблицы записей + drawer, provenance. Осталось: diff, источники, delta-run | 14 (3 нед) | правка этапа в одном окне |
+| **P3. Stage Studio** | ✅ P3.1 2026-12-01: workspace-эндпоинт, документ из JSON, issues и гейт в одном окне. ✅ P3.2 2026-12-01: правка уровня A (`PATCH` + `If-Match`, автосейв, ревизии in_review/approved, AuditLog). ✅ P3.3 2026-12-01: уровень B — таблицы записей + drawer. ✅ P3.4 2026-12-01: diff ревизий, provenance-дровер `S..`/`E..`, добавление источника из окна (delta-run — подсказкой). **P3 закрыт** | 14 (3 нед) | правка этапа в одном окне |
 | **P4. Issues и inline-гейт** | генерация issue, resolve, readiness, approve/save-and-approve, release gate, аудит | 9 (2 нед) | спорные решаются и утверждаются на месте |
 | **P5. Упрощение алгоритма** | профили, «Авто», 5+Release, авто Brand OS, rerun секции, 5 UI-статусов, убрать knobs | 8 (1.5–2 нед) | один клик до программы, меньше развилок |
 | **P6. Объединение аудитов** | `audit_runs`, импорт express → evidence Stage 01, просмотр отчёта в Console, публикация, связь с кейсом | 8 (1.5–2 нед) | аудит привязан к клиенту, а не к лиду |
@@ -586,7 +586,7 @@ LLM — по факту: чистый прогон 01–05 на Haiku — $0.115
 |---|---|
 | **M1** (конец P1) | лид → кейс одной кнопкой; stage approved виден в CRM ≤10 с; повтор webhook не создаёт дубль |
 | **M2** (конец P2) | после 2 задач ETA ошибается <30%; reload не теряет прогресс; 100% только по факту |
-| **M3** (конец P3) | 5 ключевых полей правятся и сохраняются в новую ревизию; approved неизменяем; diff виден |
+| **M3** (конец P3) | ✅ 2026-12-01: правка секций A/B, approved неизменяем (только force-revision), diff ревизий, provenance и источники в окне этапа |
 | **M4** (конец P4) | blocking issue не даёт approve; resolve обновляет readiness; approve из окна пишет hash-chain |
 | **M5** (конец P5) | Owner проходит кейс за 5 решений + 1 release; провайдер/модель не спрашиваются |
 | **M6** (конец P6) | экспресс-отчёт прикреплён к кейсу и цитируется в Stage 01; отчёт открывается в Console |
