@@ -10,6 +10,7 @@ import { handleLead, json, notifyTelegram } from "./lib/lead.js";
 import { handleStudio } from "./lib/studio.js";
 import { handleAudit, handleLeadAudit, refreshManualAudits, handleReport } from "./lib/audit.js";
 import { handleCrm, runReminders, applyRetention } from "./lib/crm.js";
+import { handleBridge } from "./lib/workspaces.js";
 
 const HSTS = "max-age=15552000"; // 180 дней, без includeSubDomains
 
@@ -125,6 +126,10 @@ export default {
 
     if (url.pathname.startsWith("/api/audit/")) {
       return handleAudit(request, env, url.pathname);
+    }
+
+    if (url.pathname === "/api/bridge" || url.pathname.startsWith("/api/bridge/")) {
+      return handleBridge(request, env, url.pathname);
     }
 
     // статус ручного аудита из карточки: сначала этот маршрут, потом общий CRM API

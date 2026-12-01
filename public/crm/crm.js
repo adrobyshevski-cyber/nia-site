@@ -177,7 +177,7 @@
     }
   }
 
-  function renderCard({ lead, deals, activities }) {
+  function renderCard({ lead, deals, activities, client, workspaces }) {
     $("card").hidden = false;
     $("card-source").textContent = `${SOURCE_LABEL[lead.source] || lead.source} · ${fmt(lead.created_at)}`;
     $("card-name").textContent = lead.name || "без имени";
@@ -200,6 +200,8 @@
     auditNote.className = "auditnote";
     auditNote.textContent = lead.report_token ? "Отчёт готов — ссылки в контактах." : "";
     resumeAudit(lead.id, Boolean(lead.report_token));
+
+    renderCase({ client, workspaces });
 
     $("card-status").innerHTML = STAGES.map(
       (stage) => `<option value="${stage}"${stage === lead.status ? " selected" : ""}>${stage}</option>`,
@@ -267,6 +269,60 @@
       say(error.message, "err");
     }
   }
+
+  // ---------- кейс ----------
+  function renderCase({ client, workspaces }) {
+    const note = $("case-status");
+    const create = $("case-create");
+    const open = $("case-open");
+    if (!note || !create || !open) return;
+    create.disabled = false;
+    open.hidden = true;
+    const workspace = (workspaces || [])[0] || null;
+    if (!client) {
+      note.className = "auditnote";
+      note.textContent = "Кейс ещё не создан.";
+      create.hidden = false;
+      return;
+    }
+    if (!workspace) {
+      note.className = "auditnote";
+      note.textContent = `Клиент создан, кейс ещё не создан.`;
+      create.hidden = false;
+      return;
+    }
+    create.hidden = true;
+    note.className = "auditnote" + (workspace.builder_client_id ? " ok" : "");
+    note.textContent = workspace.builder_client_id
+      ? `Кейс: ${workspace.title} · ${workspace.status}`
+      : `Кейс: ${workspace.title} · ожидает синхронизации с Builder`;
+    if (workspace.console_url) {
+      open.href = workspace.console_url;
+      open.hidden = false;
+    }
+  }
+
+  $("case-create").addEventListener("click", async () => {
+    const leadId = state.currentId;
+    if (!leadId) return;
+    const button = $("case-create");
+    button.disabled = true;
+    $("case-status").className = "auditnote";
+    $("case-status").textContent = "Создаю кейс…";
+    try {
+      await api(`/api/crm/leads/${encodeURIComponent(leadId)}/convert`, {
+        method: "POST",
+        body: "{}",
+      });
+      await openLead(leadId);
+      say("Кейс создан — Builder подхватит его в течение 5 минут", "ok");
+    } catch (error) {
+      $("case-status").className = "auditnote err";
+      $("case-status").textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
 
   // ---------- аудит сайта из карточки ----------
   const AUDIT_LABEL = {

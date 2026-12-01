@@ -67,7 +67,7 @@ scripts/check-lead.mjs          20 тестов заявок
 scripts/check-studio.mjs        19 тестов студии
 scripts/check-import.mjs        12 тестов импорта статьи
 scripts/check-audit.mjs         49 тестов /demo
-scripts/check-crm.mjs           54 теста CRM: напоминания, CSV, события, срок хранения, пагинация
+scripts/check-crm.mjs           58 тестов CRM: напоминания, CSV, события, срок хранения, пагинация
 migrations/*.sql                схема D1: leads (+audit_job), deals (+reminded_at), activities
                                 0002 — reminded_at, 0003 — audit_job (ручной аудит из CRM)
 scripts/check-links.py          ссылки, формы, SEO, дубли id, контракт клиент↔сервер
@@ -138,6 +138,7 @@ CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=9c43f65513791f4aaf18522bf44c7d28 
 | Worker secrets | `SESSION_SECRET` | HMAC для cookie сессии и хешей лимитов |
 | Worker secrets | `GITHUB_TOKEN` | PAT (fine-grained, Contents: R/W) для публикации статей |
 | Worker secrets | `AUDIT_INTERNAL_TOKEN` | `PUBLIC_INTERNAL_TOKEN` из StoryAudit, заголовок `x-internal-token` |
+| Worker secrets | `BRIDGE_TOKEN` | локальный bridge CRM ↔ Builder; тот же `BRIDGE_TOKEN` в `dissolved_brand/.env` |
 | GitHub Actions | `CLOUDFLARE_API_TOKEN` | деплой из CI (`Account · Workers Scripts · Edit`), ротирован 2026-11-26 |
 | GitHub Actions | `CLOUDFLARE_ACCOUNT_ID` | `9c43f65513791f4aaf18522bf44c7d28` |
 | `public/lead.js` | `WEB3FORMS_KEY` | email-канал (публичный) |
@@ -157,7 +158,7 @@ CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=9c43f65513791f4aaf18522bf44c7d28 
 | Студия | `node scripts/check-studio.mjs` | 19: пароль, сессия, Origin, коммиты, отчёт |
 | Импорт статьи | `node scripts/check-import.mjs` | 12: front matter, «паспорт», эвристики, slug, предупреждения |
 | `/demo` | `node scripts/check-audit.mjs` | 49: URL/телефон, лимиты устройства и IP, квота события, конкуренты (до 2, дубли/свой сайт), маппинг состояний StoryAudit, авто-публикация (вкл/выкл/отказ), архив отчёта, HTML-файл в Telegram, деградация при сбоях |
-| CRM | `node scripts/check-crm.mjs` | 54: схема на настоящем SQLite, напоминания (дедуп, сбой Telegram, сброс отметки) (`node:sqlite`), дедуп по `report_token`, поиск/фильтры, сделки, активность стадий, каскад при удалении, 401/403/503/404 API |
+| CRM | `node scripts/check-crm.mjs` | 58: схема на настоящем SQLite, напоминания (дедуп, сбой Telegram, сброс отметки) (`node:sqlite`), дедуп по `report_token`, поиск/фильтры, сделки, активность стадий, каскад при удалении, 401/403/503/404 API |
 | Статика и SEO | `python scripts/check-links.py` | 200+ ссылок, редиректы, формы, canonical/OG, sitemap ↔ noindex, дубли id |
 | Сборка актуальна | CI: `build-insights.py` + `git diff --quiet -- public` | забыл пересобрать → красный пуш |
 
@@ -307,7 +308,7 @@ python scripts/make-qr.py --ev spb-2026 --caption "Narrative Audit · демо"
 
 Пароль один: `/crm` закрыт той же cookie `nia_studio` (`SESSION_SECRET`, `ADMIN_PASSWORD_HASH`). Отдельных ролей нет — решено владельцем.
 
-**Фазы 1–3 включены и проверены на проде.** Код: `lib/crm.js`, `public/crm/`, `migrations/`, `scripts/check-crm.mjs` (54 теста).
+**Фазы 1–3 включены и проверены на проде.** Код: `lib/crm.js`, `public/crm/`, `migrations/`, `scripts/check-crm.mjs` (58 тестов).
 
 ### Включено (2026-11-27)
 
@@ -315,7 +316,7 @@ python scripts/make-qr.py --ev spb-2026 --caption "Narrative Audit · демо"
 |---|---|
 | D1 | `nia-crm`, id `8b00676a-4065-477c-a031-02bfebbbc7bf`, регион EEUR |
 | Биндинг | `DB` в `wrangler.jsonc` |
-| Миграции | `0001_init.sql` (лиды/сделки/активности), `0002_reminders.sql` (`reminded_at`), `0003_lead_audit.sql` (`audit_job`); применены через `wrangler d1 migrations apply nia-crm --remote` |
+| Миграции | `0001_init.sql` (лиды/сделки/активности), `0002_reminders.sql` (`reminded_at`), `0003_lead_audit.sql` (`audit_job`), `0004_workspaces.sql` (clients/workspaces/workspace_stages); применены через `wrangler d1 migrations apply nia-crm --remote` |
 | Напоминания | cron `*/15 * * * *` в `wrangler.jsonc` → `scheduled` в `worker.js` |
 | Срок хранения | `CRM_RETENTION_DAYS=180`; обезличивание лидов и чистка заметок — в `scheduled` раз в сутки в 03:00 UTC |
 | Токен CI | `CLOUDFLARE_API_TOKEN` в Secrets, права включают deploy с D1 |
@@ -342,10 +343,12 @@ npx wrangler deploy                                     # деплой без CI
 
 | Слой | Где | Что делает |
 |---|---|---|
-| Схема | `migrations/*.sql` | `leads` (+`audit_job`, `notes`), `deals` (+`reminded_at`, `amount`), `activities`, индексы, `report_token UNIQUE` |
+| Схема | `migrations/*.sql` | `leads` (+`audit_job`, `notes`), `deals` (+`reminded_at`, `amount`), `activities`, `clients`, `workspaces`, `workspace_stages`, индексы, `report_token UNIQUE` |
 | Данные | `lib/crm.js` | `recordLead`, `listLeads`, `getLead`, `updateLead`, `deleteLead`, `addActivity`, `createDeal`, `updateDeal`, `stats`, `exportLeadsCsv`, `exportDealsCsv`, `applyRetention`, `dueReminders`, `runReminders`, `setLeadAuditJob`, `attachReportToLead`, `leadsWithRunningAudit` |
-| API | `lib/crm.js` → `handleCrm` | `GET/POST /api/crm/leads`, `GET/PATCH/DELETE /api/crm/leads/:id`, `POST …/:id/deals`, `POST …/:id/activities`, `PATCH/DELETE /api/crm/deals/:id`, `GET /api/crm/stats`, `GET /api/crm/export.csv?type=leads или type=deals`, `POST /api/crm/reminders/run`, `POST /api/crm/retention/run[?dry=0]`, `GET /api/crm/health`; ручной аудит — `POST /api/audit/manual` и `GET /api/crm/leads/:id/audit` (сессия `/studio`) |
-| Экраны | `public/crm/` | вход, сводка, список с поиском и фильтрами, карточка: контакты, **ручной аудит сайта**, отчёт `/r/<token>/`, стадия, сделки, заметки |
+| Клиенты/кейсы | `lib/workspaces.js` | `convertLeadToWorkspace`, `getLeadWorkspace`, `getClientCard`, `listClients`, `listWorkspaces`, `pendingWorkspaces`, `linkWorkspace`, `applyWorkspaceStages`, `handleBridge` |
+| API | `lib/crm.js` → `handleCrm` | `GET/POST /api/crm/leads`, `GET/PATCH/DELETE /api/crm/leads/:id`, `POST …/:id/deals`, `POST …/:id/activities`, `POST …/:id/convert`, `PATCH/DELETE /api/crm/deals/:id`, `GET /api/crm/clients[/:id]`, `GET /api/crm/workspaces`, `POST /api/crm/reminders/run`, `POST /api/crm/retention/run[?dry=0]`, `GET /api/crm/health`; ручной аудит — `POST /api/audit/manual` и `GET /api/crm/leads/:id/audit` (сессия `/studio`) |
+| Bridge | `lib/workspaces.js` → `handleBridge` | `/api/bridge/workspaces`, `/api/bridge/workspaces/:id/link`, `/api/bridge/workspaces/:id/stages`, `/api/bridge/health`; `Authorization: Bearer BRIDGE_TOKEN` |
+| Экраны | `public/crm/` | вход, сводка, список с поиском и фильтрами, карточка: контакты, **ручной аудит сайта**, отчёт `/r/<token>/`, **кейс/Console**, стадия, сделки, заметки |
 | Автозапись | `lib/lead.js`, `lib/audit.js` | `/api/lead` → `audit_form`; `/api/audit/reveal` → `demo` + `report_token`, `event`, `consent_at` |
 
 `source`: `demo` | `audit_form` | `manual`. `service`: audit, brand, culture, economics, strategy, lab. `stage`: new → contacted → qualified → proposal → won | lost (+ paused).
@@ -357,6 +360,17 @@ npx wrangler deploy                                     # деплой без CI
 Смена стадии лида и сделки автоматически пишется в `activities` (`kind = stage`) — история не теряется. Дедупликация лидов — по `report_token`: демо-отчёт и последующая форма дают одну запись.
 
 Отказоустойчивость: `recordLead` не бросает исключений и возвращает `null`, если биндинга `DB` нет или D1 вернул ошибку — приём заявок и Telegram от CRM не зависят. `/api/crm/*` без биндинга отвечает `503` с подсказкой.
+
+**Клиенты и кейсы (P1, 2026-11-30).** Из карточки лида — блок «Кейс»:
+`POST /api/crm/leads/:id/convert` идемпотентно создаёт durable `clients` + `workspaces`
+(`workspace.id = case_uid`, `builder_client_id` пока пуст). Локальный
+`dissolved_brand/scripts/sync-cases.py` раз в 5 минут тянет `/api/bridge/workspaces`,
+создаёт клиента в Builder через `POST /api/integrations/cases`, связывает
+`builder_client_id`, забирает summary и обновляет `workspace_stages` в D1.
+В карточке появляется «Открыть в Console» (`http://127.0.0.1:3000/clients/<id>`).
+`clients` не обезличиваются retention: лид можно обезличить, кейс — нет.
+
+Сделано и задеплоено: D1 `0004_workspaces.sql` на remote, secret `BRIDGE_TOKEN`, Worker `broad-paper-a8b7` (version `dd5fc73c…`), Console `/crm`, вход по тому же паролю через локальный Builder. Smoke `лид → кейс → bridge → Console` пройден через `wrangler dev --remote` (домен с машины разработки блокирует сетевой фильтр; подробности — `docs/SMOKE_P1.md`). Полноценный cookie-SSO между доменом и localhost не делали — это осознанно для local-first.
 
 ### Фазы 2–3
 
@@ -384,7 +398,8 @@ npx wrangler deploy                                     # деплой без CI
 | Короткий отчёт на стенде, полный в архив | **готово** |
 | NIA-брендинг в отчёте, приложения C/D убраны | **готово** |
 | **CRM на D1** — фаза 1 (схема, API, `/crm`, автозапись, тесты) | **готово** 2026-11-27, база `nia-crm` |
-| CRM: напоминания, CSV, сводка по событиям | фаза 2–3, см. раздел 12 |
+| CRM: напоминания, CSV, сводка по событиям | **готово**, см. раздел 12 |
+| **Клиенты/кейсы (P1)** + bridge CRM ↔ Builder | **готово** 2026-11-30: `0004_workspaces.sql`, `/api/crm/leads/:id/convert`, `/api/bridge/*`, `sync-cases.py`, блок «Кейс» в карточке |
 | Авто-публикация отчётов для публичных заявок | **готово** 2026-11-27, выключено по умолчанию: `AUDIT_AUTO_PUBLISH=1` + `POST /audit/{token}/publish` в StoryAudit |
 | Дедупликация источников в реестре S01/S02 | **готово** 2026-11-28 (`canonical_host`, 409 `duplicate_source`, `merge_duplicate_sources` + `scripts/dedupe_sources.py`; на проде схлопнуты skillbox.ru и example.com) |
 | Конкурентный раздел: до 2 сайтов из `/demo` | **готово** 2026-11-28: поля в `/demo`, `competitor_1/2` в StoryAudit, нормализация на воркере |
@@ -405,7 +420,7 @@ npx wrangler deploy                                     # деплой без CI
 
 ---
 
-## 15. Состояние на 2026-11-28 (сводка)
+## 15. Состояние на 2026-11-30 (сводка)
 
 | Блок | Статус | Где смотреть |
 |---|---|---|
@@ -413,9 +428,11 @@ npx wrangler deploy                                     # деплой без CI
 | Заявки (Telegram + CRM) | работает, автозапись в D1 | §3 |
 | /studio (редакция) | работает | §8 |
 | /demo (экспресс-аудит) | работает, авто-публикация, до 2 конкурентов | §10 |
-| /crm (CRM на D1) | работает: лиды, сделки, напоминания, CSV, срок хранения, пагинация, ручной аудит | §12 |
-| Сервис StoryAudit | домашний ПК, автозапуск при входе, сторож каждые 45 с, восстановление ~60 с | §10 |
-| Тесты | lead 20, studio 19, import 12, audit 49, crm 54, links 0 проблем; CI зелёный | §7 |
-| Дальше | переезд на VPS (единственный способ не зависеть от домашней сети), Resend, RSS, .docx | §13 |
+| /crm (CRM на D1) | работает: лиды, сделки, напоминания, CSV, срок хранения, пагинация, ручной аудит, **клиенты/кейсы** | §12 |
+| Клиенты/кейсы (P1) | D1 `clients/workspaces/workspace_stages`, convert из лида, bridge `sync-cases.py`, карточка «Кейс» | §12, `docs/SMOKE_P1.md` |
+| Console (локально) | Next :3000, `/crm` read-only, вход тем же паролем через Builder, Stage Studio/прогресс | `dissolved_brand/docs/HANDOFF.md` |
+| Builder/StoryAudit runtime | local-first: автозапуск, watchdog, backup; VPS отложен | `docs/LOCAL_RUNTIME.md` |
+| Тесты | lead 20, studio 19, import 12, audit 49, crm 58, links 0; Builder 342; `next build` зелёный | §7 |
+| Дальше | P3 Stage Studio, VPS при SLA/втором пользователе, Resend, RSS, .docx | §13 |
 
-Секреты: Worker — `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `ADMIN_PASSWORD_HASH`, `SESSION_SECRET`, `GITHUB_TOKEN`, `AUDIT_INTERNAL_TOKEN` (Cloudflare secrets); сервис — `.env.production` (gitignored); CI — `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (GitHub Secrets).
+Секреты: Worker — `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `ADMIN_PASSWORD_HASH`, `SESSION_SECRET`, `GITHUB_TOKEN`, `AUDIT_INTERNAL_TOKEN`, `BRIDGE_TOKEN` (Cloudflare secrets); Builder — `.env` (gitignored) с тем же `BRIDGE_TOKEN` и `ADMIN_PASSWORD_HASH`; StoryAudit — `.env.production`; CI — `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (GitHub Secrets).

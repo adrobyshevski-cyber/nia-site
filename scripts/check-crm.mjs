@@ -33,6 +33,14 @@ import {
   updateDeal,
   updateLead,
 } from "../lib/crm.js";
+import {
+  applyWorkspaceStages,
+  convertLeadToWorkspace,
+  getLeadWorkspace,
+  handleBridge,
+  linkWorkspace,
+  pendingWorkspaces,
+} from "../lib/workspaces.js";
 
 let failed = 0;
 
@@ -83,7 +91,7 @@ function makeD1(sqlite) {
   };
 }
 
-const MIGRATIONS = ["0001_init.sql", "0002_reminders.sql", "0003_lead_audit.sql"].map((name) => ({
+const MIGRATIONS = ["0001_init.sql", "0002_reminders.sql", "0003_lead_audit.sql", "0004_workspaces.sql"].map((name) => ({
   name,
   sql: readFileSync(new URL(`../migrations/${name}`, import.meta.url), "utf8"),
 }));
@@ -94,7 +102,7 @@ function freshDb() {
   return { sqlite, db: makeD1(sqlite) };
 }
 
-const ENV = { SESSION_SECRET: "test-secret", ADMIN_PASSWORD_HASH: "sha256$x$y" };
+const ENV = { SESSION_SECRET: "test-secret", ADMIN_PASSWORD_HASH: "sha256$x$y", BRIDGE_TOKEN: "test-bridge" };
 
 const DEMO_LEAD = {
   source: "demo",
@@ -118,13 +126,15 @@ const FORM_LEAD = {
 async function main() {
   console.log("check-crm: схема и миграция");
 
-  await check("миграция создаёт три таблицы", () => {
+  await check("миграции создают таблицы CRM и кейсов", () => {
     const { sqlite } = freshDb();
     const names = sqlite
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
       .all()
       .map((row) => row.name);
-    for (const table of ["activities", "deals", "leads"]) assert(names.includes(table), `нет таблицы ${table}`);
+    for (const table of ["activities", "clients", "deals", "leads", "workspace_stages", "workspaces"]) {
+      assert(names.includes(table), `нет таблицы ${table}`);
+    }
   });
 
   await check("миграция идемпотентна (повторный запуск не падает)", () => {
@@ -818,6 +828,106 @@ async function main() {
       deps: { notify: async (html) => sent.push(html) },
     });
     assert(again.data.sent === 0, "повторный ручной запуск отправил дубль");
+  });
+
+  console.log("check-crm: клиенты и кейсы");
+
+  await check("convertLeadToWorkspace создаёт клиента и кейс идемпотентно", async () => {
+    const { db } = freshDb();
+    const leadId = await recordLead({ DB: db }, DEMO_LEAD);
+    const first = await convertLeadToWorkspace({ DB: db, BRIDGE_TOKEN: ENV.BRIDGE_TOKEN }, leadId);
+    assert(first.client.id && first.client.source_lead_id === leadId, "клиент не создан");
+    assert(first.workspace.case_uid === first.workspace.id, "case_uid не совпал с id");
+    assert(first.workspace.builder_client_id === null, "builder_client_id должен быть пустым");
+    assert(first.created.client === true && first.created.workspace === true, "created flags");
+
+    const second = await convertLeadToWorkspace({ DB: db, BRIDGE_TOKEN: ENV.BRIDGE_TOKEN }, leadId);
+    assert(second.client.id === first.client.id, "клиент задублирован");
+    assert(second.workspace.id === first.workspace.id, "кейс задублирован");
+    assert(second.created.workspace === false, "повторный convert создал кейс");
+
+    const card = await getLeadWorkspace({ DB: db }, leadId);
+    assert(card.client.id === first.client.id, "карточка не видит клиента");
+    assert(card.workspaces.length === 1, "карточка не видит кейс");
+  });
+
+  await check("pending → link → stages обновляют read-model", async () => {
+    const { db } = freshDb();
+    const leadId = await recordLead({ DB: db }, FORM_LEAD);
+    const created = await convertLeadToWorkspace({ DB: db }, leadId);
+
+    const pending = await pendingWorkspaces({ DB: db });
+    assert(pending.items.length === 1 && pending.items[0].source_lead_id === leadId, "pending сломан");
+
+    const linked = await linkWorkspace({ DB: db }, created.workspace.id, {
+      builder_client_id: "builder-case-1",
+    });
+    assert(linked.builder_client_id === "builder-case-1", "builder id не записан");
+    assert(linked.status === "active", `статус: ${linked.status}`);
+    assert((await pendingWorkspaces({ DB: db })).items.length === 0, "кейс остался pending");
+
+    const stages = await applyWorkspaceStages({ DB: db }, created.workspace.id, [
+      { stage_no: 1, status: "approved", revision: 2, approved_at: "2026-11-30T00:00:00Z" },
+      { stage_no: 2, status: "draft_ready", revision: 1 },
+    ]);
+    assert(stages.stages.length === 2, `stages: ${stages.stages.length}`);
+    assert(stages.stages[0].status === "approved", "stage 1 не записан");
+  });
+
+  await check("API convert создаёт кейс, карточка его видит", async () => {
+    const { db, demo } = await seed();
+    const env = { ...ENV, DB: db };
+    const cookie = await cookieFor(env);
+
+    const created = await callCrm(env, {
+      cookie,
+      method: "POST",
+      path: `/api/crm/leads/${demo}/convert`,
+      body: {},
+    });
+    assert(created.status === 200, `convert: ${created.status} ${JSON.stringify(created.data)}`);
+    assert(created.data.workspace.case_uid, "нет case_uid");
+    assert(created.data.client.source_lead_id === demo, "клиент не связан с лидом");
+
+    const card = await callCrm(env, { cookie, path: `/api/crm/leads/${demo}` });
+    assert(card.status === 200, `card: ${card.status}`);
+    assert(card.data.workspaces.length === 1, "карточка не видит кейс");
+    assert(card.data.workspaces[0].builder_client_id === null, "builder id не должен быть задан");
+  });
+
+  await check("bridge API требует токен и отдаёт pending", async () => {
+    const { db } = freshDb();
+    const leadId = await recordLead({ DB: db }, DEMO_LEAD);
+    await convertLeadToWorkspace({ DB: db }, leadId);
+    const env = { ...ENV, DB: db };
+
+    const anonymous = await handleBridge(
+      new Request("https://narrativeintelligence.ru/api/bridge/pending"),
+      env,
+      "/api/bridge/pending",
+    );
+    assert(anonymous.status === 401, `без токена: ${anonymous.status}`);
+
+    const ok = await handleBridge(
+      new Request("https://narrativeintelligence.ru/api/bridge/pending", {
+        headers: { authorization: `Bearer ${ENV.BRIDGE_TOKEN}` },
+      }),
+      env,
+      "/api/bridge/pending",
+    );
+    assert(ok.status === 200, `с токеном: ${ok.status}`);
+    const body = await ok.json();
+    assert(body.items.length === 1, `pending: ${body.items.length}`);
+
+    const all = await handleBridge(
+      new Request("https://narrativeintelligence.ru/api/bridge/workspaces", {
+        headers: { authorization: `Bearer ${ENV.BRIDGE_TOKEN}` },
+      }),
+      env,
+      "/api/bridge/workspaces",
+    );
+    assert(all.status === 200, `workspaces: ${all.status}`);
+    assert((await all.json()).items.length === 1, "workspaces не отдал кейс");
   });
 
   console.log(failed ? `\ncheck-crm: провалено ${failed}` : "\ncheck-crm: все проверки пройдены");
