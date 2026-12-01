@@ -567,7 +567,7 @@ LLM — по факту: чистый прогон 01–05 на Haiku — $0.115
 | **P0. Local runtime** | автозапуск Builder API/worker, watchdog, health/алерты, бэкапы SQLite/storage, туннель StoryAudit, secrets, локальная Console | 8 (1.5–2 нед) | работает без VPS; зависит от домашнего ПК (осознанно) |
 | **P1. Идентичность и кейсы** | ✅ 2026-11-30: `clients/workspaces`, конверсия лида, bridge `sync-cases.py`, Console `/crm`, вход по паролю через Builder. Cookie-SSO между доменом и localhost не делали (local-first), webhook заменён polling-ом | 12 (2.5 нед) | «Открыть кейс» из CRM, статусы стадий в D1 |
 | **P2. Прогресс и ETA** | ✅ 2026-11-30: `task_runs` timing, `qa.progress` (phase/percent/ETA/tasks), baseline P50/P90, run bar и лог задач. `run_events` заменён на снимок `progress.tasks`; pause/cancel/retry — далее | 7 (1.5 нед) | честные % и ETA, переживает reload |
-| **P3. Stage Studio** | layout, блоки, editable A/B, автосохранение/ETag, ревизии, diff, provenance, источники | 14 (3 нед) | правка этапа в одном окне |
+| **P3. Stage Studio** | ✅ P3.1 2026-12-01: `GET /stages/{n}/workspace`, документ из JSON вместо iframe, QA-issues и гейт в одном окне (read-only). Осталось: editable A/B, автосохранение/ETag, ревизии, diff, provenance, источники | 14 (3 нед) | правка этапа в одном окне |
 | **P4. Issues и inline-гейт** | генерация issue, resolve, readiness, approve/save-and-approve, release gate, аудит | 9 (2 нед) | спорные решаются и утверждаются на месте |
 | **P5. Упрощение алгоритма** | профили, «Авто», 5+Release, авто Brand OS, rerun секции, 5 UI-статусов, убрать knobs | 8 (1.5–2 нед) | один клик до программы, меньше развилок |
 | **P6. Объединение аудитов** | `audit_runs`, импорт express → evidence Stage 01, просмотр отчёта в Console, публикация, связь с кейсом | 8 (1.5–2 нед) | аудит привязан к клиенту, а не к лиду |
@@ -619,7 +619,7 @@ LLM — по факту: чистый прогон 01–05 на Haiku — $0.115
 1. **Зафиксировать контракт кейса:** `case_uid`, `client_id`, `external_ref`, события; положить OpenAPI/JSON Schema в `docs/contracts/`.
 2. **Добавить в Builder миграцию timing-полей** и писать `started_at/finished_at/duration_ms` — без этого ETA не появится никогда.
 3. **Снять baseline** по последним прогонам (`task_runs`): P50/P90 по prompt/model — одна таблица, без UI.
-4. **Сделать read-only прототип Stage Studio** на текущих данных: секции + issues + gate readiness (без правки) — проверить, что информации достаточно.
+4. ~~**Сделать read-only прототип Stage Studio**~~ — **готово 2026-12-01** (P3.1): `/stages/{n}/workspace`, три колонки, документ из JSON, QA-issues и гейт на одном экране.
 5. **Поднять VPS и Builder за туннелем** (даже без Console): это снимает главный риск и разблокирует P2–P4.
 
 ---
