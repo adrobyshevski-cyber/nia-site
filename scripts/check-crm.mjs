@@ -33,6 +33,7 @@ import {
   updateDeal,
   updateLead,
 } from "../lib/crm.js";
+import { auditsForBridge, listAudits, recordAuditRun } from "../lib/audits.js";
 import {
   applyWorkspaceStages,
   convertLeadToWorkspace,
@@ -91,7 +92,13 @@ function makeD1(sqlite) {
   };
 }
 
-const MIGRATIONS = ["0001_init.sql", "0002_reminders.sql", "0003_lead_audit.sql", "0004_workspaces.sql"].map((name) => ({
+const MIGRATIONS = [
+  "0001_init.sql",
+  "0002_reminders.sql",
+  "0003_lead_audit.sql",
+  "0004_workspaces.sql",
+  "0005_audit_runs.sql",
+].map((name) => ({
   name,
   sql: readFileSync(new URL(`../migrations/${name}`, import.meta.url), "utf8"),
 }));
@@ -931,6 +938,90 @@ async function main() {
   });
 
   console.log(failed ? `\ncheck-crm: провалено ${failed}` : "\ncheck-crm: все проверки пройдены");
+  console.log("check-crm: реестр аудитов");
+  await check("recordAuditRun пишет и обновляет запись по external_id", async () => {
+    const { db } = freshDb();
+    const leadId = await recordLead({ DB: db }, DEMO_LEAD);
+    const job = {
+      id: "job-1",
+      url: "https://example.ru/",
+      host: "example.ru",
+      ev: "conf-2026",
+      createdAt: "2026-12-01T10:00:00.000Z",
+      status: "queued",
+    };
+    const created = await recordAuditRun({ DB: db }, job, { leadId });
+    assert(created.status === "queued", `status: ${created.status}`);
+    assert(created.lead_id === leadId, "lead не записан");
+    assert(created.report_token === null, "токен до отчёта");
+    assert(created.report_url === null, "url до отчёта");
+
+    const done = await recordAuditRun(
+      { DB: db },
+      { ...job, status: "done", reportToken: "tok_audit" },
+      { leadId },
+    );
+    assert(done.id === created.id, "запись задублирована");
+    assert(done.status === "done", `status: ${done.status}`);
+    assert(done.report_token === "tok_audit", "токен не записан");
+    assert(done.report_url === "/r/tok_audit/", `url: ${done.report_url}`);
+
+    const again = await recordAuditRun({ DB: db }, { ...job, status: "failed" });
+    assert(again.report_token === "tok_audit", "повторный upsert затёр токен");
+
+    const rows = await listAudits({ DB: db }, { leadId });
+    assert(rows.length === 1, `list: ${rows.length}`);
+  });
+
+  await check("convert и bridge связывают аудит с кейсом", async () => {
+    const { db } = freshDb();
+    const env = { ...ENV, DB: db };
+    const leadId = await recordLead({ DB: db }, DEMO_LEAD);
+    await recordAuditRun(
+      env,
+      { id: "job-2", url: "https://example.ru/", host: "example.ru", status: "done", reportToken: "tok_2" },
+      { leadId },
+    );
+
+    const created = await convertLeadToWorkspace(env, leadId);
+    const linked = await listAudits(env, { workspaceId: created.workspace.id });
+    assert(linked.length === 1, `workspace audits: ${linked.length}`);
+    assert(linked[0].client_id === created.client.id, "client не связан");
+    assert(linked[0].report_token === "tok_2", "токен потерян");
+
+    const bridge = await handleBridge(
+      new Request("https://narrativeintelligence.ru/api/bridge/audits", {
+        headers: { authorization: `Bearer ${ENV.BRIDGE_TOKEN}` },
+      }),
+      env,
+      "/api/bridge/audits",
+    );
+    assert(bridge.status === 200, `audits: ${bridge.status}`);
+    const body = await bridge.json();
+    assert(body.count === 1, `bridge count: ${body.count}`);
+    assert(body.audits[0].case_uid === created.workspace.id, "case_uid не совпал");
+    assert(body.audits[0].report_url === "/r/tok_2/", "report_url");
+
+    const audits = await auditsForBridge(env);
+    assert(audits.length === 1, "auditsForBridge");
+  });
+
+  await check("аудит без кейса не попадает в bridge", async () => {
+    const { db } = freshDb();
+    const env = { ...ENV, DB: db };
+    await recordAuditRun(env, { id: "job-3", url: "https://x.ru/", host: "x.ru", status: "queued" });
+    const bridge = await handleBridge(
+      new Request("https://narrativeintelligence.ru/api/bridge/audits", {
+        headers: { authorization: `Bearer ${ENV.BRIDGE_TOKEN}` },
+      }),
+      env,
+      "/api/bridge/audits",
+    );
+    const body = await bridge.json();
+    assert(body.count === 0, `count: ${body.count}`);
+    assert((await listAudits(env)).length === 1, "listAudits должен видеть и несвязанный аудит");
+  });
+
   if (failed) process.exit(1);
 }
 
