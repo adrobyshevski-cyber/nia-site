@@ -51,6 +51,9 @@ jobs:
       - name: Тесты /healthz (uptime-чекер)
         run: node scripts/check-health.mjs
 
+      - name: SEO-аудит сборки
+        run: python scripts/seo_audit.py
+
       - name: Ссылки, формы, canonical/OG/sitemap
         run: python scripts/check-links.py
 

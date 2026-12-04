@@ -7,5 +7,6 @@ Disallow: /crm
 Disallow: /crm/
 Disallow: /demo
 Disallow: /privacy
+Disallow: /r/
 
 Sitemap: https://narrativeintelligence.ru/sitemap.xml

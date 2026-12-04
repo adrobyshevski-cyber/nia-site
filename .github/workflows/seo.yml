@@ -1,0 +1,37 @@
+name: SEO
+
+# Production-проверки SEO раз в неделю и вручную; отдельно — IndexNow.
+# Runner GitHub находится вне домашней сети, поэтому видит то же, что клиент.
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      indexnow:
+        description: "Отправить URL из sitemap в Яндекс/Bing (IndexNow)"
+        type: boolean
+        default: false
+
+jobs:
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Production SEO и доступность
+        run: python scripts/seo_prod.py
+
+  indexnow:
+    if: github.event_name == 'workflow_dispatch' && inputs.indexnow
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: IndexNow (Яндекс, Bing)
+        run: python scripts/indexnow.py
