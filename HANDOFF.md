@@ -2,13 +2,13 @@
 
 Документ для того, кто продолжит работу: что где лежит, как деплоится, что уже проверено, где грабли. Обновляется при каждом значимом изменении.
 
-- Последнее обновление: **2026-12-01**
-- Версия Worker'а: `6c00c8a3` (коммит `93d7685`), деплой из CI
-- Локальный репозиторий: `C:\work\nia_site`, ветка `main` = `93d7685`
+- Последнее обновление: **2026-12-04**
+- Версия Worker'а: `e324c4d4…` (коммит `5629cb4`), деплой из CI
+- Локальный репозиторий: `C:\work\nia_site`, ветка `main` (актуальный коммит — `git log -1`)
 - Сервис аудита: `C:\work\narrative_audit` (StoryAudit), `main` = `ae316b4`
 - Ротация `CLOUDFLARE_API_TOKEN`: 2026-11-26 (Roll в dash), предыдущее значение отозвано (`401`)
 
-**Готово: CRM (фазы 1–3), авто-публикация отчётов, паспорт отчёта, дедупликация источников S01/S02, конкуренты из `/demo`, автозапуск стека со сторожем. Из бэклога осталось: переезд на VPS, Resend, RSS, `.docx` (раздел 13).**
+**Готово: сайт и SEO, заявки, /studio, /demo, CRM на D1, клиенты/кейсы (P1), Stage Studio P3.1–P3.4, issues и inline-гейт P4, профили P5, реестр/импорт аудитов P6, hardening P7, uptime/алерты/restore drill, SEO-подготовка (schema, RSS, уникальные OG, IndexNow). Из бэклога: VPS, Resend, `.docx`; отложены секционный rerun, авто Brand OS и публикация экспресс-отчёта артефактом (раздел 13).**
 
 ---
 
@@ -67,14 +67,20 @@ scripts/check-lead.mjs          20 тестов заявок
 scripts/check-studio.mjs        19 тестов студии
 scripts/check-import.mjs        12 тестов импорта статьи
 scripts/check-audit.mjs         49 тестов /demo
-scripts/check-crm.mjs           58 тестов CRM: напоминания, CSV, события, срок хранения, пагинация
-migrations/*.sql                схема D1: leads (+audit_job), deals (+reminded_at), activities
-                                0002 — reminded_at, 0003 — audit_job (ручной аудит из CRM)
+scripts/check-crm.mjs           62 теста CRM: напоминания, CSV, события, срок хранения, пагинация, аудиты
+migrations/*.sql                схема D1: leads (+audit_job), deals (+reminded_at), activities,
+                                clients/workspaces/workspace_stages (0004), audit_runs (0005, 0006 backfill)
 scripts/check-links.py          ссылки, формы, SEO, дубли id, контракт клиент↔сервер
+scripts/check-health.mjs        5 тестов /healthz и файлов верификации поисковиков
+scripts/seo_audit.py            офлайн SEO-аудит сборки (sitemap, schema, RSS, OG)
+scripts/seo_prod.py             прод-проверки SEO (workflow SEO, внешняя сеть)
+scripts/indexnow.py             IndexNow для Яндекса/Bing
 scripts/make-og.py              OG-картинки
+scripts/make-article-og.py      OG-картинки статей
 scripts/make-icons.py           favicon и иконки
 scripts/make-qr.py              QR для ивентов
 scripts/make-admin-password.py  пароль и хеш для /studio
+docs/SEO.md                     SEO: baseline, проверки, верификация, план
 _archive/                       исходные zip-архивы (в git не попадают)
 ```
 
@@ -159,12 +165,12 @@ CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=9c43f65513791f4aaf18522bf44c7d28 
 | Импорт статьи | `node scripts/check-import.mjs` | 12: front matter, «паспорт», эвристики, slug, предупреждения |
 | `/demo` | `node scripts/check-audit.mjs` | 49: URL/телефон, лимиты устройства и IP, квота события, конкуренты (до 2, дубли/свой сайт), маппинг состояний StoryAudit, авто-публикация (вкл/выкл/отказ), архив отчёта, HTML-файл в Telegram, деградация при сбоях |
 | CRM | `node scripts/check-crm.mjs` | 62: схема на настоящем SQLite, напоминания (дедуп, сбой Telegram, сброс отметки) (`node:sqlite`), дедуп по `report_token`, поиск/фильтры, сделки, активность стадий, каскад при удалении, 401/403/503/404 API |
-| /healthz | `node scripts/check-health.mjs` | 3: без D1 — 200/skipped, живая D1 — 200/ok, сбой D1 — 503/error (uptime-чекер) |
+| /healthz | `node scripts/check-health.mjs` | 5: без D1 — 200/skipped, живая D1 — 200/ok, сбой D1 — 503/error, файлы google*/yandex*.html — 200 без 307, обычные .html не затронуты |
 | SEO сборки | `python scripts/seo_audit.py` | 7 индексируемых: sitemap ↔ noindex, canonical/OG/Twitter, title/description (с проверкой обрыва), H1, JSON-LD (Service/FAQ/Breadcrumb/Organization), RSS, OG-файлы, заглушки |
 | Статика и SEO | `python scripts/check-links.py` | 200+ ссылок, редиректы, формы, canonical/OG, sitemap ↔ noindex, дубли id |
 | Сборка актуальна | CI: `build-insights.py` + `git diff --quiet -- public` | забыл пересобрать → красный пуш |
 
-Всего 84 автотеста, гоняются в CI до деплоя. Локальная приёмка: `npx wrangler dev`; проверка на реальном edge с настоящими секретами — `npx wrangler dev --remote`.
+В CI: lead 20, studio 19, import 12, audit 49, crm 62, health 5, seo_audit и check-links; Builder — 383 pytest. Всё гоняется до деплоя. Локальная приёмка: `npx wrangler dev`; проверка на реальном edge с настоящими секретами — `npx wrangler dev --remote`.
 
 ## 8. Админка /studio
 
@@ -196,7 +202,7 @@ JSON-LD: `Organization` (+ email, contactPoint, knowsAbout) + `WebSite` на г�
 
 | Проверка | Запуск | Что ловит |
 |---|---|---|
-| Офлайн-аудит сборки | `python scripts/seo_audit.py` (CI до деплоя) | sitemap ↔ indexability, canonical/OG/Twitter, длины title/description, H1, JSON-LD, индексируемые заглушки |
+| Офлайн-аудит сборки | `python scripts/seo_audit.py` (CI до деплоя) | sitemap ↔ indexability, canonical/OG/Twitter, длины и обрыв title/description, H1, JSON-LD (Service/FAQ/Breadcrumb/Organization), RSS, OG-файлы, заглушки |
 | Прод-проверки | workflow **SEO** (Mon 06:00 + manual): `python scripts/seo_prod.py` | коды ответов всех URL sitemap, robots/sitemap, мета на проде, noindex у `/r/` и заглушек |
 | IndexNow (Яндекс/Bing) | `python scripts/indexnow.py`, Actions → SEO → `indexnow: true` | быстрый обход изменений; ключ `public/<32hex>.txt` |
 
@@ -204,12 +210,12 @@ JSON-LD: `Organization` (+ email, contactPoint, knowsAbout) + `WebSite` на г�
 
 Остаётся владельцу:
 
-| Задача | Что нужно |
+| Задача | Статус |
 |---|---|
-| Google Search Console | подтвердить домен (DNS TXT проще, либо HTML-файл в `public/`), отправить `sitemap.xml`, Request indexing |
-| Яндекс Вебмастер | подтвердить домен, указать регион, отправить sitemap, «Переобход страниц» |
-| Cloudflare Web Analytics | включить в дашборде зоны — реальные Core Web Vitals без cookie |
-| Прислать verification-токены | тогда HTML-файлы/meta добавим и задеплоим |
+| Google Search Console | ✅ домен подтверждён (2026-12-04); осталось добавить `sitemap.xml` и Request indexing, если ещё нет |
+| Яндекс Вебмастер | файл `yandex_4fa83fc68c671980.html` добавлен и отдаётся с 200; если статус ещё не подтверждён — нажать «Проверить». Регион и sitemap: инструмент «Файлы Sitemap» у Яндекса в режиме read-only (их инцидент), IndexNow отправлен (202) |
+| Cloudflare Web Analytics | не включено — включить в дашборде зоны (или прислать beacon-сниппет) |
+| Baseline индексации | зафиксировать через 1–2 недели в `docs/SEO.md` |
 
 ## 10. /demo — экспресс-аудит для ивентов
 
@@ -320,6 +326,7 @@ python scripts/make-qr.py --ev spb-2026 --caption "Narrative Audit · демо"
 | Локально падают `test_concurrency` / `test_analysis_mode` | живой `app.worker` забирает задачи, созданные тестами в той же БД | `stop-dev.ps1` -> поднять только PostgreSQL -> `pytest` -> `start-public.ps1` |
 | `Register-ScheduledTask` -> «Отказано в доступе» | нет прав администратора (и для S4U, и для Interactive) | автозапуск через папку Startup + процесс-супервизор |
 | Супервизор зависает после первого тика | `... \| Out-File` ждёт всех наследников, а cloudflared живёт вечно | выводить в файл через `*>>`, а не конвейером |
+| Файл верификации поисковика отдавал 307 | Workers Assets редиректит `*.html` → чистый URL | маршрут в `worker.js` для `google*/yandex*.html` отдаёт содержимое с 200 без `Location` |
 
 ## 12. CRM — /crm на D1
 
@@ -449,7 +456,11 @@ Retention CRM: dry-run показал 0 лидов с ПД старше 180 дн
 | Автозапуск стека StoryAudit + сторож | **готово** 2026-11-28 (`scripts/boot.ps1` + `watchdog.ps1` в репозитории сервиса; старт при входе, проверка каждые 45 с, восстановление ~60 с, бэкап в 03:30) |
 | Переезд на VPS (сервис не должен зависеть от домашней сети) | обсуждено, не начато; сейчас автозапуск работает только после входа пользователя |
 | Resend: доставка отчёта клиенту письмом | по необходимости |
-| RSS для insights | не начато |
+| RSS для insights | **готово** 2026-12-04: `insights/feed.xml` из сборки, `alternate` на статьях/каталоге |
+| SEO: schema, RSS, OG, IndexNow | **готово** 2026-12-04: см. §9 и `docs/SEO.md` |
+| Uptime, алерты, restore drill | **готово** 2026-12-04: `/healthz`, `alert_monitor.py`, GitHub `Uptime`, drill RTO 8,8 с |
+| Публикация экспресс-отчёта артефактом кейса | отложено (сейчас отчёт — источник Stage 01) |
+| Секционный rerun, авто-сборка Brand OS | отложено (см. `docs/NIA_PLATFORM_PLAN.md`) |
 | Импорт `.docx` (mammoth) | отложено |
 
 ## 14. Домены и DNS
@@ -466,7 +477,7 @@ Retention CRM: dry-run показал 0 лидов с ПД старше 180 дн
 
 | Блок | Статус | Где смотреть |
 |---|---|---|
-| Сайт, insights, SEO | работает, 18 страниц, 236 ссылок без проблем | §2, §7, §9 |
+| Сайт, insights, SEO | работает, 19 HTML (7 индексируемых), 242 ссылки без проблем; schema/RSS/OG/IndexNow | §2, §7, §9, `docs/SEO.md` |
 | Заявки (Telegram + CRM) | работает, автозапись в D1 | §3 |
 | /studio (редакция) | работает | §8 |
 | /demo (экспресс-аудит) | работает, авто-публикация, до 2 конкурентов | §10 |
@@ -474,7 +485,7 @@ Retention CRM: dry-run показал 0 лидов с ПД старше 180 дн
 | Клиенты/кейсы (P1) | D1 `clients/workspaces/workspace_stages`, convert из лида, bridge `sync-cases.py`, карточка «Кейс» | §12, `docs/SMOKE_P1.md` |
 | Console (локально) | Next :3000, `/crm` read-only, вход тем же паролем через Builder, Stage Studio/прогресс | `dissolved_brand/docs/HANDOFF.md` |
 | Builder/StoryAudit runtime | local-first: автозапуск, watchdog, backup; VPS отложен | `docs/LOCAL_RUNTIME.md` |
-| Тесты | lead 20, studio 19, import 12, audit 49, crm 62, health 3, seo 7/0, links 0; Builder 383; `next build` зелёный | §7 |
-| Дальше | P3 Stage Studio, VPS при SLA/втором пользователе, Resend, RSS, .docx | §13 |
+| Тесты | lead 20, studio 19, import 12, audit 49, crm 62, health 5, seo_audit, links 0; Builder 383; `next build` зелёный | §7 |
+| Дальше | контент-план SEO (расширить /audit/, /brand/, кейсы), VPS при SLA/втором пользователе, Resend, .docx | §13, `docs/SEO.md` |
 
 Секреты: Worker — `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `ADMIN_PASSWORD_HASH`, `SESSION_SECRET`, `GITHUB_TOKEN`, `AUDIT_INTERNAL_TOKEN`, `BRIDGE_TOKEN` (Cloudflare secrets); Builder — `.env` (gitignored) с тем же `BRIDGE_TOKEN` и `ADMIN_PASSWORD_HASH`; StoryAudit — `.env.production`; CI — `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (GitHub Secrets).
