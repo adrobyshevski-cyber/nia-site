@@ -145,6 +145,8 @@ Google IndexNow не использует — для него sitemap + URL Insp
   `--url https://narrativeintelligence.ru/insights/` для конкретной страницы.
 - В GitHub: Actions → **SEO** → Run workflow → `indexnow: true`.
 - Когда запускать: после публикации статьи/новой страницы или смены title/description.
+- Журнал: **2026-12-04** — отправлены 7 URL; `api.indexnow.org` → 202,
+  `yandex.com/indexnow` → 202 `{"success":true}`.
 
 ---
 
