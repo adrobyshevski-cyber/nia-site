@@ -98,6 +98,7 @@ const MIGRATIONS = [
   "0003_lead_audit.sql",
   "0004_workspaces.sql",
   "0005_audit_runs.sql",
+  "0006_backfill_audit_runs.sql",
 ].map((name) => ({
   name,
   sql: readFileSync(new URL(`../migrations/${name}`, import.meta.url), "utf8"),
@@ -1004,6 +1005,26 @@ async function main() {
 
     const audits = await auditsForBridge(env);
     assert(audits.length === 1, "auditsForBridge");
+  });
+
+  await check("бэкфилл 0006 поднимает старые отчёты и идемпотентен", async () => {
+    const { db, sqlite } = freshDb();
+    const leadId = await recordLead({ DB: db }, { ...DEMO_LEAD, reportToken: "tok_old_1" });
+    const created = await convertLeadToWorkspace({ DB: db }, leadId);
+    const backfill = MIGRATIONS.find((item) => item.name === "0006_backfill_audit_runs.sql");
+    sqlite.exec(backfill.sql);
+    sqlite.exec(backfill.sql);
+
+    const rows = sqlite
+      .prepare("SELECT * FROM audit_runs WHERE report_token = ?")
+      .all("tok_old_1");
+    assert(rows.length === 1, `bэкфилл создал ${rows.length} записей`);
+    const row = rows[0];
+    assert(row.status === "done", `status: ${row.status}`);
+    assert(row.report_url === "/r/tok_old_1/", `url: ${row.report_url}`);
+    assert(row.lead_id === leadId, "lead не связан");
+    assert(row.client_id === created.client.id, "client не связан");
+    assert(row.workspace_id === created.workspace.id, "workspace не связан");
   });
 
   await check("аудит без кейса не попадает в bridge", async () => {
