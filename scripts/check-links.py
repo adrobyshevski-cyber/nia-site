@@ -153,6 +153,8 @@ for page in pages:
     text = open(page, encoding="utf-8").read()
     if rel in ("practices/audit.html", "practices/brand.html", "404.html"):
         continue  # заглушки-редиректы и страница ошибки
+    if re.match(r"^(google|yandex)[a-z0-9_.-]*\.html$", os.path.basename(rel), re.I):
+        continue  # файл верификации поисковика
     # порядок атрибутов произвольный: ищем meta, где есть и robots, и noindex
     noindex = any(
         "noindex" in tag and "robots" in tag for tag in re.findall(r"<meta[^>]*>", text, re.I)
@@ -180,6 +182,8 @@ for page in pages:
     text = open(page, encoding="utf-8").read()
     if rel in ("practices/audit.html", "practices/brand.html"):
         continue  # заглушки-редиректы
+    if re.match(r"^(google|yandex)[a-z0-9_.-]*\.html$", os.path.basename(rel), re.I):
+        continue  # файл верификации поисковика
     if "favicon" not in text:
         fail(f"{rel}: нет favicon")
     if rel == "404.html":

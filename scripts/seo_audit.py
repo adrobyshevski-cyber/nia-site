@@ -28,6 +28,8 @@ PUBLIC = ROOT / "public"
 BASE = "https://narrativeintelligence.ru"
 NS = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
 REQUIRED_DISALLOW = ("/api/", "/studio", "/crm", "/demo", "/r/")
+# google<token>.html / yandex<token>.html — проверки поисковиков, не контент
+VERIFICATION_FILE = re.compile(r"^(google|yandex)[a-z0-9_.-]*\.html$", re.IGNORECASE)
 
 errors: list[str] = []
 warnings: list[str] = []
@@ -208,6 +210,8 @@ def main() -> int:
     indexed: set[str] = set()
 
     for path in sorted(PUBLIC.rglob("*.html")):
+        if VERIFICATION_FILE.match(path.name):
+            continue
         soup = parse_page(path)
         if soup is None:
             continue
