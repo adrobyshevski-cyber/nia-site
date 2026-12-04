@@ -90,6 +90,31 @@ export default {
       });
     }
 
+    // Публичный health для внешнего uptime-чекера: Worker + D1. Без кеша.
+    if (url.pathname === "/healthz") {
+      let db = "skipped";
+      if (env.DB) {
+        try {
+          await env.DB.prepare("select 1 as ok").first();
+          db = "ok";
+        } catch (error) {
+          db = "error";
+          console.error("healthz d1 failed", String(error?.message || error));
+        }
+      }
+      const ok = db !== "error";
+      return new Response(
+        JSON.stringify({ ok, worker: true, db, ts: new Date().toISOString() }),
+        {
+          status: ok ? 200 : 503,
+          headers: {
+            "content-type": "application/json; charset=utf-8",
+            "cache-control": "no-store",
+          },
+        },
+      );
+    }
+
     if (url.pathname === "/api/lead") {
       if (request.method === "POST") {
         const response = await handleLead(request, env);

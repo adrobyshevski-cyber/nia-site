@@ -1,0 +1,31 @@
+name: Uptime
+
+# Внешний uptime-чекер без сторонних сервисов: GitHub-runner находится вне
+# домашней сети, поэтому видит то же, что клиент. Падение → красный workflow
+# (GitHub пришлёт письмо владельцу). Расписание GitHub отключает после 60 дней
+# без активности в репозитории — тогда просто запустить вручную.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: /healthz (Worker + D1)
+        run: |
+          set -euo pipefail
+          body=$(curl -fsS --retry 3 --retry-delay 5 --max-time 20 https://narrativeintelligence.ru/healthz)
+          echo "$body"
+          echo "$body" | grep -q '"ok":true'
+          echo "$body" | grep -q '"db":"ok"'
+
+      - name: Главная страница
+        run: curl -fsS --retry 3 --retry-delay 5 --max-time 20 -o /dev/null https://narrativeintelligence.ru/
+
+      - name: /demo отдаёт форму
+        run: |
+          curl -fsS --retry 3 --retry-delay 5 --max-time 20 https://narrativeintelligence.ru/demo/ -o /tmp/demo.html
+          grep -qi "audit" /tmp/demo.html

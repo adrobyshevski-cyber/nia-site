@@ -159,6 +159,7 @@ CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=9c43f65513791f4aaf18522bf44c7d28 
 | Импорт статьи | `node scripts/check-import.mjs` | 12: front matter, «паспорт», эвристики, slug, предупреждения |
 | `/demo` | `node scripts/check-audit.mjs` | 49: URL/телефон, лимиты устройства и IP, квота события, конкуренты (до 2, дубли/свой сайт), маппинг состояний StoryAudit, авто-публикация (вкл/выкл/отказ), архив отчёта, HTML-файл в Telegram, деградация при сбоях |
 | CRM | `node scripts/check-crm.mjs` | 62: схема на настоящем SQLite, напоминания (дедуп, сбой Telegram, сброс отметки) (`node:sqlite`), дедуп по `report_token`, поиск/фильтры, сделки, активность стадий, каскад при удалении, 401/403/503/404 API |
+| /healthz | `node scripts/check-health.mjs` | 3: без D1 — 200/skipped, живая D1 — 200/ok, сбой D1 — 503/error (uptime-чекер) |
 | Статика и SEO | `python scripts/check-links.py` | 200+ ссылок, редиректы, формы, canonical/OG, sitemap ↔ noindex, дубли id |
 | Сборка актуальна | CI: `build-insights.py` + `git diff --quiet -- public` | забыл пересобрать → красный пуш |
 
@@ -440,7 +441,7 @@ Retention CRM: dry-run показал 0 лидов с ПД старше 180 дн
 
 ---
 
-## 15. Состояние на 2026-11-30 (сводка)
+## 15. Состояние на 2026-12-04 (сводка)
 
 | Блок | Статус | Где смотреть |
 |---|---|---|
@@ -452,7 +453,7 @@ Retention CRM: dry-run показал 0 лидов с ПД старше 180 дн
 | Клиенты/кейсы (P1) | D1 `clients/workspaces/workspace_stages`, convert из лида, bridge `sync-cases.py`, карточка «Кейс» | §12, `docs/SMOKE_P1.md` |
 | Console (локально) | Next :3000, `/crm` read-only, вход тем же паролем через Builder, Stage Studio/прогресс | `dissolved_brand/docs/HANDOFF.md` |
 | Builder/StoryAudit runtime | local-first: автозапуск, watchdog, backup; VPS отложен | `docs/LOCAL_RUNTIME.md` |
-| Тесты | lead 20, studio 19, import 12, audit 49, crm 62, links 0; Builder 380; `next build` зелёный | §7 |
+| Тесты | lead 20, studio 19, import 12, audit 49, crm 62, health 3, links 0; Builder 383; `next build` зелёный | §7 |
 | Дальше | P3 Stage Studio, VPS при SLA/втором пользователе, Resend, RSS, .docx | §13 |
 
 Секреты: Worker — `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `ADMIN_PASSWORD_HASH`, `SESSION_SECRET`, `GITHUB_TOKEN`, `AUDIT_INTERNAL_TOKEN`, `BRIDGE_TOKEN` (Cloudflare secrets); Builder — `.env` (gitignored) с тем же `BRIDGE_TOKEN` и `ADMIN_PASSWORD_HASH`; StoryAudit — `.env.production`; CI — `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (GitHub Secrets).
