@@ -123,6 +123,11 @@ def load_articles():
     return sorted(published, key=lambda a: (a["date"], a["slug"]), reverse=True)
 
 
+def og_image(article) -> str:
+    candidate = PUBLIC / "og" / f"article-{article['slug']}.png"
+    return f"{SITE}/og/article-{article['slug']}.png" if candidate.is_file() else f"{SITE}/og/insights.png"
+
+
 def render_article(article, related):
     template = TEMPLATE.read_text(encoding="utf-8")
     breadcrumb = '<a href="/">NIA</a> / <a href="/insights/">Insights</a> / ' + esc(article["category"])
@@ -146,7 +151,7 @@ def render_article(article, related):
                 "@type": "Article",
                 "headline": article["title"],
                 "description": article["description"],
-                "image": [SITE + "/og/insights.png"],
+                "image": [og_image(article)],
                 "datePublished": article["date"],
                 "dateModified": article["date"],
                 "inLanguage": "ru",
@@ -173,6 +178,7 @@ def render_article(article, related):
     replacements = {
         "{{TITLE}}": esc(page_title),
         "{{OG_TYPE}}": "article",
+        "{{OG_IMAGE}}": og_image(article),
         "{{CATEGORY_ATTR}}": esc(article["category"]),
         "{{JSONLD}}": jsonld,
         "{{DESCRIPTION}}": esc(article["description"]),
@@ -324,6 +330,41 @@ def write_sitemap(articles):
     write(PUBLIC / "sitemap.xml", xml)
 
 
+def write_feed(articles):
+    from datetime import datetime, timezone
+    from email.utils import format_datetime
+    from xml.sax.saxutils import escape
+
+    items = []
+    for article in articles:
+        published = datetime.fromisoformat(article["date"]).replace(tzinfo=timezone.utc)
+        link = SITE + article["url"]
+        items.append(
+            f"""    <item>
+      <title>{escape(article['title'])}</title>
+      <link>{link}</link>
+      <guid isPermaLink="true">{link}</guid>
+      <description>{escape(article['description'])}</description>
+      <category>{escape(str(article['category']))}</category>
+      <pubDate>{format_datetime(published)}</pubDate>
+    </item>"""
+        )
+    body = "\n".join(items)
+    xml = f"""<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>NIA Insights</title>
+    <link>{SITE}/insights/</link>
+    <description>Исследования и аналитика Narrative Intelligence Agency</description>
+    <language>ru</language>
+    <atom:link href="{SITE}/insights/feed.xml" rel="self" type="application/rss+xml"/>
+{body}
+  </channel>
+</rss>
+"""
+    write(PUBLIC / "insights" / "feed.xml", xml)
+
+
 def remove_stale_pages(articles):
     """Удаляет страницы, сгенерированные прошлыми сборками, если статья исчезла."""
     expected = {a["slug"] for a in articles}
@@ -351,12 +392,13 @@ def main():
     update_home(articles)
     write_articles_json(articles)
     write_sitemap(articles)
+    write_feed(articles)
 
     drafts = [a for a in CONTENT.glob("*.md")]
     print(f"опубликовано статей: {len(articles)}")
     if removed:
         print(f"удалены страницы: {', '.join(removed)}")
-    print("обновлены: insights/*/index.html, insights/index.html, insights/articles.json, index.html, sitemap.xml")
+    print("обновлены: insights/*/index.html, insights/index.html, insights/articles.json, insights/feed.xml, index.html, sitemap.xml")
 
 
 if __name__ == "__main__":

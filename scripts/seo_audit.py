@@ -117,6 +117,21 @@ def is_noindex(soup: BeautifulSoup) -> bool:
     return bool(meta and "noindex" in (meta.get("content") or "").lower())
 
 
+def ld_graph(soup: BeautifulSoup) -> list[dict]:
+    graph: list[dict] = []
+    for script in soup.find_all("script", attrs={"type": "application/ld+json"}):
+        try:
+            data = json.loads(script.string or "")
+        except Exception:  # noqa: BLE001 - reported by the caller
+            continue
+        graph.extend(data.get("@graph", [data]) if isinstance(data, dict) else [])
+    return graph
+
+
+def ld_types(graph: list[dict]) -> set[str]:
+    return {str(item.get("@type")) for item in graph if isinstance(item, dict)}
+
+
 def check_page(path: Path, soup: BeautifulSoup, sitemap: set[str], required: bool) -> None:
     name = rel(path)
     url = page_url(path)
@@ -151,6 +166,8 @@ def check_page(path: Path, soup: BeautifulSoup, sitemap: set[str], required: boo
         length = len((desc.get("content") or "").strip())
         if not (50 <= length <= 200):
             warn(f"{name}: длина description {length} (рекомендуется 50–200)")
+        if not (desc.get("content") or "").strip().endswith((".", "!", "?", "»", ")")):
+            error(f"{name}: description обрывается без знака конца предложения")
 
     expected = f"{BASE}{url}"
     if not canonical:
@@ -180,8 +197,64 @@ def check_page(path: Path, soup: BeautifulSoup, sitemap: set[str], required: boo
         except Exception as exc:  # noqa: BLE001
             error(f"{name}: JSON-LD не парсится ({exc})")
 
+    graph = ld_graph(soup)
+    types = ld_types(graph)
+
+    if url == "/audit/":
+        for expected_type in ("Service", "FAQPage", "BreadcrumbList"):
+            if expected_type not in types:
+                error(f"{name}: в JSON-LD нет {expected_type}")
+        questions = {
+            item.get("name")
+            for item in graph
+            if item.get("@type") == "FAQPage"
+            for item in item.get("mainEntity", [])
+            if isinstance(item, dict)
+        }
+        details = {summary.get_text(" ", strip=True) for summary in soup.find_all("summary")}
+        missing = details - questions
+        if missing:
+            error(f"{name}: FAQPage не совпадает с блоком «Частые вопросы» ({len(missing)} без разметки)")
+    elif url == "/brand/":
+        for expected_type in ("Service", "BreadcrumbList"):
+            if expected_type not in types:
+                error(f"{name}: в JSON-LD нет {expected_type}")
+    elif url == "/":
+        organization = next(
+            (item for item in graph if item.get("@type") == "Organization"), None
+        )
+        if not organization or not organization.get("email") or not organization.get("contactPoint"):
+            error(f"{name}: Organization должен содержать email и contactPoint")
+
+    if url.startswith("/insights/"):
+        if not soup.find("link", attrs={"type": "application/rss+xml"}):
+            error(f"{name}: нет ссылки на RSS (application/rss+xml)")
+        image = og_image and (og_image.get("content") or "")
+        if image and not (PUBLIC / image.replace(BASE + "/", "").lstrip("/")).is_file():
+            error(f"{name}: og:image {image} не найден в сборке")
+
     if url not in sitemap:
         error(f"{name}: индексируемая страница отсутствует в sitemap ({url})")
+
+
+def check_feed() -> None:
+    path = PUBLIC / "insights" / "feed.xml"
+    if not path.is_file():
+        error("insights/feed.xml отсутствует")
+        return
+    try:
+        tree = ET.parse(path)
+    except ET.ParseError as exc:
+        error(f"insights/feed.xml не парсится: {exc}")
+        return
+    items = tree.findall(".//item")
+    if len(items) < 3:
+        error(f"insights/feed.xml: мало item ({len(items)})")
+    else:
+        for item in items:
+            for tag in ("title", "link", "guid", "description", "pubDate"):
+                if not (item.findtext(tag) or "").strip():
+                    error(f"insights/feed.xml: item без {tag}")
 
 
 def check_stubs() -> None:
@@ -230,6 +303,7 @@ def main() -> int:
         error(f"sitemap: URL без индексируемой страницы: {url}")
 
     check_stubs()
+    check_feed()
 
     for item in warnings:
         print(f"  warn  {item}")

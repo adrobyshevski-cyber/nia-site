@@ -160,7 +160,7 @@ CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=9c43f65513791f4aaf18522bf44c7d28 
 | `/demo` | `node scripts/check-audit.mjs` | 49: URL/телефон, лимиты устройства и IP, квота события, конкуренты (до 2, дубли/свой сайт), маппинг состояний StoryAudit, авто-публикация (вкл/выкл/отказ), архив отчёта, HTML-файл в Telegram, деградация при сбоях |
 | CRM | `node scripts/check-crm.mjs` | 62: схема на настоящем SQLite, напоминания (дедуп, сбой Telegram, сброс отметки) (`node:sqlite`), дедуп по `report_token`, поиск/фильтры, сделки, активность стадий, каскад при удалении, 401/403/503/404 API |
 | /healthz | `node scripts/check-health.mjs` | 3: без D1 — 200/skipped, живая D1 — 200/ok, сбой D1 — 503/error (uptime-чекер) |
-| SEO сборки | `python scripts/seo_audit.py` | 7 индексируемых: sitemap ↔ noindex, canonical/OG/Twitter, title/description, H1, JSON-LD, заглушки |
+| SEO сборки | `python scripts/seo_audit.py` | 7 индексируемых: sitemap ↔ noindex, canonical/OG/Twitter, title/description (с проверкой обрыва), H1, JSON-LD (Service/FAQ/Breadcrumb/Organization), RSS, OG-файлы, заглушки |
 | Статика и SEO | `python scripts/check-links.py` | 200+ ссылок, редиректы, формы, canonical/OG, sitemap ↔ noindex, дубли id |
 | Сборка актуальна | CI: `build-insights.py` + `git diff --quiet -- public` | забыл пересобрать → красный пуш |
 
@@ -186,7 +186,9 @@ public/studio/      вход и приложение; import.js — импорт
 
 ## 9. SEO
 
-Canonical и OG/Twitter на всех индексируемых страницах, JSON-LD (`Organization` + `WebSite` на главной, `Article` + `BreadcrumbList` на статьях), `sitemap.xml` из сборки (7 URL = ровно индексируемые), `robots.txt` с `Disallow: /api/`, `/studio`, `/crm`, `/demo`, `/privacy`, `/r/`, 301 с `www` на apex в `worker.js`, иконки и `site.webmanifest`, `noindex` на заглушках практик и отчётах `/r/` (`X-Robots-Tag`).
+Canonical и OG/Twitter на всех индексируемых страницах, `sitemap.xml` из сборки (7 URL = ровно индексируемые), `robots.txt` с `Disallow: /api/`, `/studio`, `/crm`, `/demo`, `/privacy`, `/r/`, 301 с `www` на apex в `worker.js`, иконки и `site.webmanifest`, `noindex` на заглушках практик и отчётах `/r/` (`X-Robots-Tag`).
+
+JSON-LD: `Organization` (+ email, contactPoint, knowsAbout) + `WebSite` на главной; `Service` + `FAQPage` (6 вопросов из блока «Частые вопросы») + `BreadcrumbList` на `/audit/`; `Service` + `BreadcrumbList` на `/brand/`; `Article` + `BreadcrumbList` на статьях. RSS `insights/feed.xml` (+ `alternate` на статьях и каталоге), уникальные OG-картинки статей (`scripts/make-article-og.py`), блок «Материалы по теме» на `/audit/` и `/brand/`, внутренние ссылки статья ↔ сервис.
 
 Подробно — **`docs/SEO.md`** (baseline, ручные `site:`-проверки, верификация, IndexNow, чек-лист статьи, задачи владельца).
 

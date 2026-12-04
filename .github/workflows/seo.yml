@@ -21,6 +21,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Зависимости аудита
+        run: python -m pip install --quiet -r requirements.txt
+
+      - name: Офлайн-аудит сборки (sitemap, мета, schema, RSS, OG)
+        run: python scripts/seo_audit.py
+
       - name: Production SEO и доступность
         run: python scripts/seo_prod.py
 

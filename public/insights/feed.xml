@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>NIA Insights</title>
+    <link>https://narrativeintelligence.ru/insights/</link>
+    <description>Исследования и аналитика Narrative Intelligence Agency</description>
+    <language>ru</language>
+    <atom:link href="https://narrativeintelligence.ru/insights/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>Narrative Debt: как компании накапливают смысловой долг</title>
+      <link>https://narrativeintelligence.ru/insights/narrative-debt/</link>
+      <guid isPermaLink="true">https://narrativeintelligence.ru/insights/narrative-debt/</guid>
+      <description>Понятие смыслового долга как инструмента поиска накопленных противоречий между обещаниями, предложением и опытом.</description>
+      <category>Narrative Economics</category>
+      <pubDate>Fri, 20 Nov 2026 00:00:00 +0000</pubDate>
+    </item>
+    <item>
+      <title>Narrative Capital: ценность бизнеса — не только продукт</title>
+      <link>https://narrativeintelligence.ru/insights/narrative-capital/</link>
+      <guid isPermaLink="true">https://narrativeintelligence.ru/insights/narrative-capital/</guid>
+      <description>О том, как связать воспринимаемую ценность, доверие и экономические решения — без подмены исследовательской гипотезы готовой финансовой метрикой.</description>
+      <category>Narrative Economics</category>
+      <pubDate>Fri, 20 Nov 2026 00:00:00 +0000</pubDate>
+    </item>
+    <item>
+      <title>Dissolved Branding: когда клиенты становятся соавторами бренда</title>
+      <link>https://narrativeintelligence.ru/insights/dissolved-branding/</link>
+      <guid isPermaLink="true">https://narrativeintelligence.ru/insights/dissolved-branding/</guid>
+      <description>Почему участие аудитории требует не только контента, но и правил, продуктовой обратной связи и инфраструктуры управления.</description>
+      <category>Brands &amp; Markets</category>
+      <pubDate>Fri, 20 Nov 2026 00:00:00 +0000</pubDate>
+    </item>
+  </channel>
+</rss>
