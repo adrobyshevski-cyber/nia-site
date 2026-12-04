@@ -53,35 +53,83 @@
 Если `site:` пуст — страницы ещё не обойдены; отправьте sitemap в консолях и
 «Проверить URL» (Google) / «Переобход страниц» (Яндекс).
 
-### Search Console (Google)
+### Search Console (Google) — 10 минут
 
-1. `https://search.google.com/search-console` → Add property → **Domain**
-   `narrativeintelligence.ru`.
-2. Верификация:
-   - **DNS TXT** (рекомендуется): добавить TXT-запись в Cloudflare DNS
-     (`@`, значение из GSC) — не требует деплоя и работает для всех поддоменов;
-   - либо HTML-файл: положить выданный `google<token>.html` в `public/`, задеплоить,
-     проверить `https://narrativeintelligence.ru/google<token>.html` и нажать Verify.
-3. Sitemaps → `https://narrativeintelligence.ru/sitemap.xml` → Submit.
-4. URL Inspection: проверить `/`, `/audit/`, `/insights/`, одну статью → Request indexing.
-5. Мониторить: Pages (Indexed/Not indexed), Performance (запросы, CTR), Core Web Vitals.
+1. Открыть `https://search.google.com/search-console` → **Добавить ресурс**.
+2. Выбрать **«Домен»** (не «Префикс URL»): одна property покрывает apex, `www` и
+   поддомены, а `www` у нас 301-редиректит на apex.
+3. Вписать `narrativeintelligence.ru` → **Продолжить**.
+4. Google покажет TXT-значение `google-site-verification=...`.
+5. Cloudflare → зона `narrativeintelligence.ru` → **DNS → Records → Add record**:
+   - Type: `TXT`
+   - Name: `@` (это и есть apex)
+   - Content: значение из GSC целиком (`google-site-verification=...`)
+   - TTL: Auto; Proxy status для TXT не применяется.
+6. Подождать 1–5 минут, вернуться в GSC → **Проверить**. Если не проходит —
+   проверить, что запись видна: `nslookup -type=TXT narrativeintelligence.ru`.
+7. **Sitemaps** (слева) → вписать `sitemap.xml` → **Отправить**. Должен появиться
+   статус «Успешно», 7 URL.
+8. **Проверка URL** (сверху): вставить `https://narrativeintelligence.ru/` →
+   «Проверить URL» → **Запросить индексирование**. Повторить для `/audit/`,
+   `/brand/`, `/insights/` и трёх статей. Лимит ~10 запросов в день — можно
+   растянуть на два дня, ничего не сломается.
+9. Через 3–7 дней: **Индексирование → Страницы** — сколько проиндексировано и
+   почему остальные нет («Обнаружено, не проиндексировано» — норма для нового
+   домена).
 
-### Яндекс Вебмастер
+**Альтернатива без DNS** (если нет доступа к DNS): в шаге 2 выбрать «Префикс URL»
+`https://narrativeintelligence.ru/`, способ подтверждения — **HTML-файл**.
+Google даст файл `google<token>.html`. Прислать мне имя и содержимое — я положу в
+`public/`, задеплою, и вы нажмёте Verify. Минус: property только для apex, без
+`www`/поддоменов (для нас не критично, `www` редиректит).
 
-1. `https://webmaster.yandex.ru` → Добавить сайт `https://narrativeintelligence.ru`.
-2. Верификация: DNS TXT (предпочтительно) или HTML-файл
-   `yandex_<token>.html` в `public/` + деплой.
-3. **Регион**: указать регион деятельности (Москва / Россия), иначе гео-запросы
-   не подтянутся.
-4. Индексирование → Файлы Sitemap → добавить `https://narrativeintelligence.ru/sitemap.xml`.
-5. Индексирование → Переобход страниц: отправить URL главной, услуг и статей.
-6. Мониторить: «Индексирование → Страницы в поиске», «Поисковые запросы»,
-   «Диагностика» (ошибки, дубли, 4xx/5xx).
+### Яндекс Вебмастер — 10 минут
 
-### Analytics
+1. `https://webmaster.yandex.ru` → **Добавить сайт** →
+   `https://narrativeintelligence.ru` (без `www`; `www` Яндекс склеит через
+   редирект).
+2. Способ подтверждения — **DNS TXT** (предпочтительно) или HTML-файл.
+   - DNS: Cloudflare → DNS → Add record: Type `TXT`, Name `@`,
+     Content — строка из Вебмастера (обычно `yandex-verification: <token>`).
+     Если интерфейс просит поддомен — Name `_yandex`, Content — токен.
+     Проверка: `nslookup -type=TXT narrativeintelligence.ru`.
+   - HTML: Яндекс даст `yandex_<token>.html` — прислать мне, я задеплою.
+3. После подтверждения: **Региональность** → выбрать регион деятельности
+   (город, если есть физическое присутствие; иначе страна/Россия). Регион влияет
+   на гео-запросы, позже можно уточнить.
+4. **Индексирование → Файлы Sitemap** → добавить
+   `https://narrativeintelligence.ru/sitemap.xml`.
+5. **Индексирование → Переобход страниц** → добавить главную, `/audit/`,
+   `/brand/`, `/insights/` и статьи (лимит небольшой, по несколько в день).
+6. Через несколько дней: **Индексирование → Страницы в поиске** (сколько в
+   индексе), **Диагностика** (ошибки, дубли, 4xx/5xx), **Поисковые запросы**.
 
-Cloudflare dashboard → зона `narrativeintelligence.ru` → **Web Analytics** → Enable
-(реальные Core Web Vitals без cookie, не требует кода на странице).
+### Cloudflare Web Analytics — 2 минуты
+
+1. Cloudflare dashboard → зона `narrativeintelligence.ru` →
+   **Analytics & Logs → Web Analytics**.
+2. **Add a site** → hostname `narrativeintelligence.ru`.
+3. Выбрать **Automatic setup** (пробуем без кода). Если через сутки данных нет —
+   скопировать JS-сниппет (beacon) и прислать мне: добавлю его во все страницы и
+   в шаблон статей одним коммитом.
+4. После включения обновить `public/privacy/index.html`: добавить строку, что
+   используется Cloudflare Web Analytics без cookie (могу сделать сам).
+5. Проверка: через 24 часа в Web Analytics появятся просмотры; в
+   **Core Web Vitals** — реальные метрики по страницам.
+
+### Если проверка не проходит
+
+- **DNS TXT не виден**: подождать 5–30 минут, проверить через
+  `nslookup -type=TXT` (или `dig`), убедиться, что Name именно `@`, а не
+  `narrativeintelligence.ru.` (Cloudflare сам нормализует).
+- **Google/Яндекс не видят файл**: файл должен быть ровно в корне
+  `https://narrativeintelligence.ru/<имя>.html` (не в подпапке), отдаваться с
+  200 и без редиректа. Worker статику не трогает; проверить после деплоя.
+- **Бот получает 403/капчу**: проверить Cloudflare → Security → Bots (Bot Fight
+  Mode не должен блокировать verified bots), и что нет WAF-правил на
+  `narrativeintelligence.ru/*` для Googlebot/YandexBot.
+- **`site:` пуст, хотя sitemap принят**: это норма для нового домена; ускоряют
+  «Запросить индексирование» (GSC) и «Переобход» (Яндекс), плюс внешние ссылки.
 
 ---
 
