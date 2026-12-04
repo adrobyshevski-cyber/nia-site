@@ -115,6 +115,18 @@ export default {
       );
     }
 
+    // Файлы верификации поисковиков (google<token>.html, yandex<token>.html):
+    // ассеты редиректят *.html → чистый URL (307), а поисковику нужен 200 по
+    // точному адресу. Отдаём содержимое чистого пути без редиректа.
+    if (/^\/(?:google|yandex)[A-Za-z0-9._-]*\.html$/.test(url.pathname)) {
+      const clean = new URL(request.url);
+      clean.pathname = url.pathname.replace(/\.html$/, "");
+      const asset = await env.ASSETS.fetch(
+        new Request(clean.toString(), { method: request.method, headers: request.headers }),
+      );
+      return harden(asset, url.pathname);
+    }
+
     if (url.pathname === "/api/lead") {
       if (request.method === "POST") {
         const response = await handleLead(request, env);

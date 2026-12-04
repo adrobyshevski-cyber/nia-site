@@ -146,7 +146,11 @@ Google даст файл `google<token>.html`. Прислать мне имя и
   `narrativeintelligence.ru.` (Cloudflare сам нормализует).
 - **Google/Яндекс не видят файл**: файл должен быть ровно в корне
   `https://narrativeintelligence.ru/<имя>.html` (не в подпапке), отдаваться с
-  200 и без редиректа. Worker статику не трогает; проверить после деплоя.
+  200 и без редиректа. Workers Assets по умолчанию редиректит `*.html` →
+  чистый URL (307), поэтому в `worker.js` есть отдельный маршрут для
+  `google*/yandex*.html`: он отдаёт содержимое по точному адресу с 200.
+  Проверка: `curl -I https://narrativeintelligence.ru/yandex_<token>.html`
+  (ожидается 200, без `location`).
 - **Бот получает 403/капчу**: проверить Cloudflare → Security → Bots (Bot Fight
   Mode не должен блокировать verified bots), и что нет WAF-правил на
   `narrativeintelligence.ru/*` для Googlebot/YandexBot.

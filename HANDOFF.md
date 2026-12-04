@@ -378,6 +378,11 @@ npx wrangler deploy                                     # деплой без CI
 
 Отказоустойчивость: `recordLead` не бросает исключений и возвращает `null`, если биндинга `DB` нет или D1 вернул ошибку — приём заявок и Telegram от CRM не зависят. `/api/crm/*` без биндинга отвечает `503` с подсказкой.
 
+**Верификация поисковиков (2026-12-04).** Файлы `google*/yandex*.html` в корне
+`public/` отдаются Worker'ом напрямую с 200: Workers Assets иначе редиректит
+`*.html` на чистый URL (307), а поисковику нужен точный адрес. Маршрут — в
+`worker.js` (`VERIFY_FILE`), тесты — `scripts/check-health.mjs`.
+
 **Реестр аудитов (P6, 2026-12-01).** Экспресс-отчёты StoryAudit жили только в KV
 (`job:<id>`, `report:<token>`) и в `leads.report_token`. Теперь есть устойчивый
 индекс в D1: `audit_runs` (`mode`, `external_id`, `report_token UNIQUE`, `status`,

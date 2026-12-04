@@ -72,5 +72,40 @@ await check("сбой D1 — 503 и db=error", async () => {
   assert(body.ok === false && body.db === "error", JSON.stringify(body));
 });
 
+await check("файл верификации отдаётся 200 без 307", async () => {
+  const seen = [];
+  const assets = {
+    fetch: async (request) => {
+      seen.push(new URL(request.url).pathname);
+      return new Response("Verification: 4fa83fc68c671980", {
+        status: 200,
+        headers: { "content-type": "text/html; charset=utf-8" },
+      });
+    },
+  };
+  const response = await worker.fetch(
+    new Request("https://narrativeintelligence.ru/yandex_4fa83fc68c671980.html"),
+    { ASSETS: assets },
+  );
+  assert(response.status === 200, `status ${response.status}`);
+  assert(!response.headers.get("location"), "не должно быть редиректа");
+  assert(seen[0] === "/yandex_4fa83fc68c671980", `asset path ${seen[0]}`);
+  assert((await response.text()).includes("Verification: 4fa83fc68c671980"), "тело файла");
+});
+
+await check("обычные *.html по-прежнему идут через assets", async () => {
+  const seen = [];
+  const assets = {
+    fetch: async (request) => {
+      seen.push(new URL(request.url).pathname);
+      return new Response("page", { status: 200 });
+    },
+  };
+  await worker.fetch(new Request("https://narrativeintelligence.ru/insights/index.html"), {
+    ASSETS: assets,
+  });
+  assert(seen[0] === "/insights/index.html", `asset path ${seen[0]}`);
+});
+
 console.log(failed ? `\ncheck-health: провалено ${failed}` : "\ncheck-health: все проверки пройдены");
 if (failed) process.exit(1);
