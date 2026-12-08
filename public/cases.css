@@ -42,8 +42,8 @@
 .nia-case__steps{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:10px;counter-reset:nia-case-step}
 .nia-case__steps li{counter-increment:nia-case-step;display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start;color:#c9c4d9;font-size:13px}
 .nia-case__steps li:before{content:counter(nia-case-step);background:#342e57;color:#d5caff;border-radius:8px;height:26px;display:grid;place-items:center;font-weight:800;font-size:12px}
-.nia-case__steps b{display:block;color:#f4f1fb;font-weight:700}
-.nia-case__steps span{display:block}
+.nia-case__steps b{display:block;color:#f4f1fb;font-weight:700;grid-column:2;min-width:0}
+.nia-case__steps span{display:block;grid-column:2;min-width:0}
 .nia-case__cta{align-self:flex-start;margin-top:4px;display:inline-flex;align-items:center;gap:8px;border:1px solid #7562c9;border-radius:999px;padding:11px 18px;font-size:13px;font-weight:700;color:#f7f5fc;text-decoration:none;background:#2a2444}
 .nia-case__cta:hover{background:#362e5c;border-color:#a394ff}
 .nia-case__note{margin:0;font-size:11.5px;color:#8f89a6}
