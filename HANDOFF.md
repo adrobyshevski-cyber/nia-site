@@ -70,7 +70,7 @@ wrangler.jsonc                  конфиг Worker'а, ассетов, KV и п
 scripts/build-insights.py       сборка insights из Markdown + sitemap (включая кейсы)
 scripts/build-cases.py          сборка кейсов: страницы, тизеры в разделах, чистка
 scripts/case_meta.py            реестр разделов и валидация метаданных кейса
-scripts/check-cases.py          25 тестов кейсов: метаданные, безопасность HTML, тизеры
+scripts/check-cases.py          27 тестов кейсов: метаданные, безопасность HTML, тизеры, image
 scripts/check-case-parse.mjs    12 тестов разбора HTML кейса (title, визуал, тизер, тема)
 scripts/check-lead.mjs          20 тестов заявок
 scripts/check-studio.mjs        29 тестов студии: статьи и кейсы
@@ -150,9 +150,11 @@ git commit -am "кейс: <название>" && git push
 
 Ограничения тела: ровно один `<h1>`, без `iframe/object/embed`, без inline `on*`-обработчиков и внешних `src` (файлы кладём в `public/`). Тизер экранируется, поэтому HTML в JSON не работает. `sitemap.xml` собирается из `content/cases/*.json` в `build-insights.py`.
 
+Необязательное `visual.image` (`/og/case-<slug>-shot.jpg`) заменяет цветной блок тизера картинкой-превью; файл должен лежать в `public/`, путь проверяется сборкой. Студия картинку не загружает — положите файл и укажите путь в поле «Визуал: картинка».
+
 ## 5. Деплой
 
-**Автоматически** — пуш в `main`. GitHub Actions: `check` (сборка актуальна → тесты заявок → студия → импорт → /demo → ссылки/SEO) → `deploy` (`npx wrangler deploy`). Ручной запуск: Actions → Deploy → Run workflow.
+**Автоматически** — пуш в `main`. GitHub Actions: `check` (сборка → тесты заявок → студия → импорт → кейсы → /demo → ссылки/SEO) → `deploy` (сборка `public/` из `content/` → `npx wrangler deploy`). `public/` собирается в CI, поэтому коммиты студии (только `content/`) деплоятся без локальной сборки. Ручной запуск: Actions → Deploy → Run workflow.
 
 **Вручную:**
 
@@ -507,7 +509,7 @@ Retention CRM: dry-run показал 0 лидов с ПД старше 180 дн
 
 | Блок | Статус | Где смотреть |
 |---|---|---|
-| Сайт, insights, SEO | работает, 20 HTML (8 индексируемых), 260 ссылок без проблем; schema/RSS/OG/IndexNow; генератор кейсов `content/cases` → `/brand/na-sleduyushchiy/` | §2, §4.1, §7, §9, `docs/SEO.md` |
+| Сайт, insights, SEO | работает, 21 HTML (9 индексируемых), 275 ссылок без проблем; schema/RSS/OG/IndexNow; кейсы `content/cases` → `/brand/na-sleduyushchiy/`, `/brand/svoy-post/` | §2, §4.1, §7, §9, `docs/SEO.md` |
 | Заявки (Telegram + CRM) | работает, автозапись в D1 | §3 |
 | /studio (редакция) | работает | §8 |
 | /demo (экспресс-аудит) | работает, авто-публикация, до 2 конкурентов | §10 |
@@ -515,7 +517,7 @@ Retention CRM: dry-run показал 0 лидов с ПД старше 180 дн
 | Клиенты/кейсы (P1) | D1 `clients/workspaces/workspace_stages`, convert из лида, bridge `sync-cases.py`, карточка «Кейс» | §12, `docs/SMOKE_P1.md` |
 | Console (локально) | Next :3000, `/crm` read-only, вход тем же паролем через Builder, Stage Studio/прогресс | `dissolved_brand/docs/HANDOFF.md` |
 | Builder/StoryAudit runtime | local-first: автозапуск, watchdog, backup; VPS отложен | `docs/LOCAL_RUNTIME.md` |
-| Тесты | lead 20, studio 29, import 12, cases 25, case-parse 12, audit 49, crm 62, health 5, seo_audit, links 0; Builder 383; `next build` зелёный | §7 |
+| Тесты | lead 20, studio 29, import 12, cases 27, case-parse 12, audit 49, crm 62, health 5, seo_audit, links 0; Builder 383; `next build` зелёный | §7 |
 | Дальше | контент-план SEO (расширить /audit/, /brand/, кейсы), VPS при SLA/втором пользователе, Resend, .docx | §13, `docs/SEO.md` |
 
 Секреты: Worker — `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `ADMIN_PASSWORD_HASH`, `SESSION_SECRET`, `GITHUB_TOKEN`, `AUDIT_INTERNAL_TOKEN`, `BRIDGE_TOKEN` (Cloudflare secrets); Builder — `.env` (gitignored) с тем же `BRIDGE_TOKEN` и `ADMIN_PASSWORD_HASH`; StoryAudit — `.env.production`; CI — `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (GitHub Secrets).

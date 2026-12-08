@@ -174,6 +174,11 @@
     vmeta.placeholder = "МЕХАНИКА · КАНАЛЫ";
     grid.append(field("Визуал: мелкая строка", vmeta));
 
+    const vimage = el("input");
+    vimage.id = "c-vimage";
+    vimage.placeholder = "/og/case-<slug>-shot.jpg";
+    grid.append(field("Визуал: картинка (путь в public/, опционально)", vimage, true));
+
     const eyebrow = el("input");
     eyebrow.id = "c-eyebrow";
     eyebrow.placeholder = "02 / HOW IT WORKS · CONCEPT CASE";
@@ -351,6 +356,7 @@
     $("c-wordmark").value = visual.wordmark || "";
     $("c-slogan").value = visual.slogan || "";
     $("c-vmeta").value = visual.meta || "";
+    $("c-vimage").value = visual.image || "";
     $("c-eyebrow").value = teaser.eyebrow || "";
     $("c-heading").value = teaser.heading || "";
     $("c-intro").value = teaser.intro || "";
@@ -420,6 +426,8 @@
           wordmark: $("c-wordmark").value.replace(/\r\n/g, "\n").trim(),
           slogan: $("c-slogan").value.trim(),
           meta: $("c-vmeta").value.trim(),
+          image: $("c-vimage").value.trim(),
+          image_alt: $("c-wordmark").value.replace(/\r\n/g, "\n").trim().replace(/\n/g, " "),
         },
         teaser: {
           eyebrow: $("c-eyebrow").value.trim(),

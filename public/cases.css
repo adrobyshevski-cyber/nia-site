@@ -50,3 +50,8 @@
 
 @media(max-width:860px){.nia-case{grid-template-columns:1fr}.nia-case__visual{min-height:250px}.nia-case__body{padding:24px}}
 @media(max-width:550px){.nia-cases-section{padding:62px 0}.nia-cases-wrap{width:calc(100% - 32px)}.nia-case__visual{padding:22px;min-height:220px}.nia-case__body{padding:20px}}
+
+/* --- карточка с картинкой-превью --- */
+.nia-case__visual.has-image{padding:0;background:#0b0b12;justify-content:flex-start}
+.nia-case__shot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+

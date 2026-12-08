@@ -131,6 +131,8 @@ check("дата неверного формата", lambda: expect_errors(meta(d
 check("неизвестная тема", lambda: expect_errors(meta(theme="neon"), "theme"))
 check("слишком много шагов", lambda: expect_errors(meta(teaser={**BASE["teaser"], "steps": [{"title": "t", "text": "x"}] * 7}), "максимум 6"))
 check("пустой шаг", lambda: expect_errors(meta(teaser={**BASE["teaser"], "steps": [{"title": "", "text": ""}]}), "steps[1]"))
+check("visual.image: файл должен существовать", lambda: expect_errors(meta(visual={**BASE["visual"], "image": "/og/nope.png"}), "не найден"))
+check("visual.image: существующий файл проходит", lambda: _eq(case_meta.validate_case(meta(visual={**BASE["visual"], "image": "/og/case-lime.png"}), "demo-case.json"), []))
 
 print("check-cases: URL")
 check("URL brand", lambda: _eq(case_meta.case_url("brand", "demo-case"), "/brand/demo-case/"))

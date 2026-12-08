@@ -70,14 +70,27 @@ def render_teaser(meta: dict) -> str:
     steps_html = f'<ol class="nia-case__steps">{steps}</ol>' if steps else ""
     url = meta["_url"]
 
+    image = str(visual.get("image", "")).strip()
+    if image:
+        alt = str(visual.get("image_alt") or visual["wordmark"]).replace("\n", " ")
+        visual_html = (
+            f'<div class="nia-case__visual has-image">'
+            f'<img class="nia-case__shot" src="{esc(image)}" alt="{esc(alt)}" loading="lazy" width="760" height="760"/>'
+            f"</div>"
+        )
+    else:
+        visual_html = (
+            f'<div class="nia-case__visual">'
+            f'<span class="nia-case__kicker">{esc(visual["kicker"])}</span>'
+            f'<strong class="nia-case__mark">{mark}</strong>'
+            f'<div class="nia-case__foot"><span class="nia-case__slogan">{esc(visual["slogan"])}</span>'
+            f'<span class="nia-case__meta">{esc(visual["meta"])}</span></div>'
+            f"</div>"
+        )
+
     return (
         f'<article class="nia-case nia-case--{esc(theme)}">'
-        f'<div class="nia-case__visual">'
-        f'<span class="nia-case__kicker">{esc(visual["kicker"])}</span>'
-        f'<strong class="nia-case__mark">{mark}</strong>'
-        f'<div class="nia-case__foot"><span class="nia-case__slogan">{esc(visual["slogan"])}</span>'
-        f'<span class="nia-case__meta">{esc(visual["meta"])}</span></div>'
-        f"</div>"
+        f"{visual_html}"
         f'<div class="nia-case__body">'
         f'<p class="nia-case__eyebrow">{esc(teaser.get("eyebrow", ""))}</p>'
         f'<h3 class="nia-case__heading">{esc(teaser["heading"])}</h3>'

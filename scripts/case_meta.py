@@ -157,6 +157,12 @@ def validate_case(data: dict, file_name: str = "") -> list[str]:
     for key in REQUIRED_VISUAL:
         if not str(visual.get(key, "")).strip():
             errors.append(f"visual.{key}: пусто")
+    image = str(visual.get("image", "")).strip()
+    if image:
+        if not image.startswith("/"):
+            errors.append("visual.image: путь должен начинаться с /")
+        elif not (PUBLIC / image.lstrip("/")).is_file():
+            errors.append(f"visual.image: файл {image} не найден в public/")
 
     teaser = data.get("teaser") or {}
     for key in REQUIRED_TEASER:
