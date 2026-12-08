@@ -2,7 +2,7 @@
 
 Документ для того, кто продолжит работу: что где лежит, как деплоится, что уже проверено, где грабли. Обновляется при каждом значимом изменении.
 
-- Последнее обновление: **2026-12-04**
+- Последнее обновление: **2026-12-08**
 - Версия Worker'а: `e324c4d4…` (коммит `5629cb4`), деплой из CI
 - Локальный репозиторий: `C:\work\nia_site`, ветка `main` (актуальный коммит — `git log -1`)
 - Сервис аудита: `C:\work\narrative_audit` (StoryAudit), `main` = `ae316b4`
@@ -39,7 +39,8 @@ public/                        ← корень ассетов, отдаётся
   favicon.svg favicon-32.png apple-touch-icon.png icon-512.png
   og/                           OG-картинки 1200×630
   audit/index.html              Narrative Audit + форма заявки
-  brand/index.html              Dissolved Brand
+  brand/index.html              Dissolved Brand + два примера-концепции
+  brand/na-sleduyushchiy/       Пример «НА СЛЕДУЮЩИЙ» (standalone-концепция)
   insights/                     ← ГЕНЕРИРУЕТСЯ из content/articles
   practices/                    6 страниц; audit.html и brand.html — meta-refresh заглушки
   demo/                         /demo: экспресс-аудит для QR (index.html, demo.css, demo.js)
@@ -121,6 +122,8 @@ git commit -am "статья: <название>" && git push     # дальше
 Обязательные поля: `title`, `slug`, `description`, `lead`, `category`, `date` (`YYYY-MM-DD`), `author`, `practice`, `practice_label`. Необязательные: `category_ru`, `featured`, `draft`.
 
 Требования: Python 3.10+, `pip install -r requirements.txt` (mistune, PyYAML, beautifulsoup4).
+
+**Примеры-концепции на `/brand/`** (не статьи): блоки в `public/brand/index.html`, полные концепции — отдельные standalone-страницы `public/brand/<slug>/index.html`. Для новой концепции: добавить страницу (canonical, OG, форма заявки, `/lead.js`), блок-тизер на `/brand/`, OG-картинку (`scripts/make-case-og.py`) и запись в `write_sitemap()` (`scripts/build-insights.py`) → `python scripts/build-insights.py` → `npm run check`.
 
 ## 5. Деплой
 
@@ -477,7 +480,7 @@ Retention CRM: dry-run показал 0 лидов с ПД старше 180 дн
 
 | Блок | Статус | Где смотреть |
 |---|---|---|
-| Сайт, insights, SEO | работает, 19 HTML (7 индексируемых), 242 ссылки без проблем; schema/RSS/OG/IndexNow | §2, §7, §9, `docs/SEO.md` |
+| Сайт, insights, SEO | работает, 20 HTML (8 индексируемых), 252 ссылки без проблем; schema/RSS/OG/IndexNow; пример «НА СЛЕДУЮЩИЙ» на `/brand/na-sleduyushchiy/` | §2, §7, §9, `docs/SEO.md` |
 | Заявки (Telegram + CRM) | работает, автозапись в D1 | §3 |
 | /studio (редакция) | работает | §8 |
 | /demo (экспресс-аудит) | работает, авто-публикация, до 2 конкурентов | §10 |

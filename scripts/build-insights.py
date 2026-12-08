@@ -46,6 +46,7 @@ WORDS_PER_MINUTE = 190
 
 # lastmod для статических страниц: обновляйте вручную, когда правите их содержимое
 STATIC_LAST_MOD = "2026-11-26"
+CASE_LAST_MOD = "2026-12-08"
 
 MD = mistune.create_markdown(escape=True, plugins=["table", "strikethrough", "url"])
 
@@ -314,7 +315,8 @@ def write_sitemap(articles):
     pages = [
         ("/", STATIC_LAST_MOD, "1.0"),
         ("/audit/", STATIC_LAST_MOD, "0.9"),
-        ("/brand/", STATIC_LAST_MOD, "0.8"),
+        ("/brand/", CASE_LAST_MOD, "0.8"),
+        ("/brand/na-sleduyushchiy/", CASE_LAST_MOD, "0.6"),
         ("/insights/", max([STATIC_LAST_MOD] + [a["date"] for a in articles]), "0.8"),
     ] + [(a["url"], a["date"], "0.7") for a in articles]
 
