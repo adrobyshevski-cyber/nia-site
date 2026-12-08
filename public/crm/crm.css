@@ -107,3 +107,11 @@ td .sub{display:block;color:var(--muted);font-size:12px}
   .card{position:fixed;inset:0;z-index:5;border-left:0}
   .filters{grid-template-columns:1fr}
 }
+
+.case-docs{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.case-docs h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.case-docs ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.case-docs li{font-size:12.5px}
+.case-docs a{color:var(--lilac);text-decoration:none}
+.case-docs a:hover{text-decoration:underline}
+.case-docs .sub{color:var(--muted);font-size:11px;margin-left:6px}

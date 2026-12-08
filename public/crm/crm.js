@@ -270,6 +270,37 @@
     }
   }
 
+  // ---------- документы кейса ----------
+  async function loadCaseDocuments(workspaceId) {
+    const box = $("case-documents");
+    const list = $("case-doc-list");
+    if (!box || !list) return;
+    box.hidden = true;
+    list.innerHTML = "";
+    if (!workspaceId) return;
+    try {
+      const data = await api(`/api/crm/workspaces/${encodeURIComponent(workspaceId)}/documents`);
+      const documents = data.documents || [];
+      if (!documents.length) return;
+      box.hidden = false;
+      for (const doc of documents) {
+        const li = document.createElement("li");
+        const link = document.createElement("a");
+        link.href = doc.url;
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.textContent = doc.title;
+        const sub = document.createElement("span");
+        sub.className = "sub";
+        sub.textContent = doc.created_at ? new Date(doc.created_at).toLocaleDateString("ru-RU") : "";
+        li.append(link, sub);
+        list.append(li);
+      }
+    } catch (error) {
+      box.hidden = true;
+    }
+  }
+
   // ---------- кейс ----------
   function renderCase({ client, workspaces }) {
     const note = $("case-status");
@@ -300,6 +331,7 @@
       open.href = workspace.console_url;
       open.hidden = false;
     }
+    loadCaseDocuments(workspace.id);
   }
 
   $("case-create").addEventListener("click", async () => {

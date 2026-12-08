@@ -99,6 +99,7 @@ const MIGRATIONS = [
   "0004_workspaces.sql",
   "0005_audit_runs.sql",
   "0006_backfill_audit_runs.sql",
+  "0007_client_documents.sql",
 ].map((name) => ({
   name,
   sql: readFileSync(new URL(`../migrations/${name}`, import.meta.url), "utf8"),
@@ -901,6 +902,62 @@ async function main() {
     assert(card.status === 200, `card: ${card.status}`);
     assert(card.data.workspaces.length === 1, "карточка не видит кейс");
     assert(card.data.workspaces[0].builder_client_id === null, "builder id не должен быть задан");
+  });
+
+  await check("bridge documents: сохранение, список, HTML под сессией", async () => {
+    const { db } = freshDb();
+    const leadId = await recordLead({ DB: db }, DEMO_LEAD);
+    const created = await convertLeadToWorkspace({ DB: db }, leadId);
+    const env = { ...ENV, DB: db };
+    const workspaceId = created.workspace.id;
+    const html = "<!doctype html><html><body><h1>R02</h1></body></html>";
+    const sha256 = "a".repeat(64);
+    const auth = { authorization: `Bearer ${ENV.BRIDGE_TOKEN}`, "content-type": "application/json" };
+
+    const saved = await handleBridge(
+      new Request(`https://narrativeintelligence.ru/api/bridge/workspaces/${workspaceId}/documents`, {
+        method: "POST",
+        headers: auth,
+        body: JSON.stringify({ title: "R02 · Рынок", kind: "market_research", html, sha256 }),
+      }),
+      env,
+      `/api/bridge/workspaces/${workspaceId}/documents`,
+    );
+    assert(saved.status === 200, `save: ${saved.status}`);
+    const savedData = await saved.json();
+    assert(savedData.document.title === "R02 · Рынок", "title не сохранён");
+
+    const repeated = await handleBridge(
+      new Request(`https://narrativeintelligence.ru/api/bridge/workspaces/${workspaceId}/documents`, {
+        method: "POST",
+        headers: auth,
+        body: JSON.stringify({ title: "R02 · Рынок 2", kind: "market_research", html, sha256 }),
+      }),
+      env,
+      `/api/bridge/workspaces/${workspaceId}/documents`,
+    );
+    assert(repeated.status === 200, `repeat: ${repeated.status}`);
+    const list = await handleBridge(
+      new Request(`https://narrativeintelligence.ru/api/bridge/workspaces/${workspaceId}/documents`, {
+        headers: { authorization: `Bearer ${ENV.BRIDGE_TOKEN}` },
+      }),
+      env,
+      `/api/bridge/workspaces/${workspaceId}/documents`,
+    );
+    const listData = await list.json();
+    assert(listData.documents.length === 1, `дедупликация по sha: ${listData.documents.length}`);
+
+    const cookie = await cookieFor(env);
+    const response = await handleCrm(
+      new Request(`https://narrativeintelligence.ru/api/crm/documents/${savedData.document.id}`, {
+        headers: { cookie },
+      }),
+      env,
+      `/api/crm/documents/${savedData.document.id}`,
+    );
+    assert(response.status === 200, `html: ${response.status}`);
+    assert(response.headers.get("x-robots-tag")?.includes("noindex"), "нет noindex");
+    assert((await response.text()).includes("<h1>R02</h1>"), "HTML не отдан");
   });
 
   await check("bridge API требует токен и отдаёт pending", async () => {
