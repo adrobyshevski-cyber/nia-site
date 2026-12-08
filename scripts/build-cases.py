@@ -178,7 +178,7 @@ def render_page(meta: dict) -> str:
         "PAGE_TITLE": esc(page_title),
         "DESCRIPTION": esc(meta["description"]),
         "CANONICAL": esc(canonical),
-        "OG_IMAGE": esc(SITE + og_image(meta["slug"])),
+        "OG_IMAGE": esc(SITE + og_image(meta["slug"], meta.get("theme", "violet"))),
         "OG_ALT": esc(meta["title"]),
         "SECTION_URL": esc(section["prefix"]),
         "SECTION_LABEL": esc(section["label"]),

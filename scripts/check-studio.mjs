@@ -9,6 +9,7 @@ import { createHash } from "node:crypto";
 import { handleStudio } from "../lib/studio.js";
 import { parseArticleFile, stringifyArticleFile, validateFrontMatter } from "../lib/frontmatter.js";
 import { checkRateLimit, isSameOrigin, registerFailure, verifyPassword } from "../lib/auth.js";
+import { CASE_SECTIONS, CASE_THEMES, stringifyCase, validateCase, validateCaseBody } from "../lib/case.js";
 
 const PASSWORD = "test-password-123";
 const SALT = Buffer.from("0123456789abcdef");
@@ -59,11 +60,30 @@ practice_label: "Аудит"
 Текст статьи.`;
 
 const realFetch = globalThis.fetch;
+const CASE_META = {
+  slug: "demo-case",
+  section: "brand",
+  title: "Демонстрационный кейс бренда",
+  description: "Короткое, но достаточное описание кейса для карточки и поисковой выдачи в пределах лимита.",
+  date: "2026-12-08",
+  theme: "lime",
+  visual: { kicker: "KICKER", wordmark: "ДЕМО\nКЕЙС", slogan: "Слоган.", meta: "META" },
+  teaser: { heading: "Заголовок", intro: "Вступление.", cta: "Открыть", note: "Сноска.", steps: [] },
+};
+const CASE_BODY = `<h1>Демо</h1>${"<p>Текст кейса для проверки.</p>".repeat(12)}`;
+let caseStore = {};
+
 function mockGithub() {
   calls.length = 0;
+  caseStore = {
+    "content/cases/demo-case.json": stringifyCase(CASE_META),
+    "content/cases/demo-case.html": CASE_BODY,
+  };
   globalThis.fetch = async (url, init = {}) => {
     const method = init.method || "GET";
-    calls.push({ url, method, body: init.body ? JSON.parse(init.body) : null });
+    const body = init.body ? JSON.parse(init.body) : null;
+    calls.push({ url, method, body });
+
     if (url.endsWith("/contents/content/articles") && method === "GET") {
       return new Response(JSON.stringify([{ name: "test-article.md", type: "file", sha: "sha1", size: SAMPLE.length }]), { status: 200 });
     }
@@ -73,6 +93,32 @@ function mockGithub() {
         { status: 200 },
       );
     }
+
+    if (url.includes("/contents/content/cases")) {
+      const path = decodeURIComponent(url.split("/contents/")[1]);
+      if (method === "GET" && path === "content/cases") {
+        const entries = Object.keys(caseStore)
+          .filter((name) => name.endsWith(".json"))
+          .map((name) => ({ name: name.split("/").pop(), type: "file", sha: `sha-${name}`, size: caseStore[name].length }));
+        return new Response(JSON.stringify(entries), { status: 200 });
+      }
+      if (method === "GET") {
+        if (!(path in caseStore)) return new Response(JSON.stringify({ message: "Not Found" }), { status: 404 });
+        return new Response(
+          JSON.stringify({ content: Buffer.from(caseStore[path], "utf8").toString("base64"), sha: `sha-${path}` }),
+          { status: 200 },
+        );
+      }
+      if (method === "PUT") {
+        caseStore[path] = Buffer.from(body.content, "base64").toString("utf8");
+        return new Response(JSON.stringify({ content: { sha: `sha-${path}` }, commit: { sha: "commit-case" } }), { status: 200 });
+      }
+      if (method === "DELETE") {
+        delete caseStore[path];
+        return new Response(JSON.stringify({ commit: { sha: "commit-del" } }), { status: 200 });
+      }
+    }
+
     if (method === "PUT") {
       return new Response(JSON.stringify({ content: { sha: "sha2" }, commit: { sha: "commit2" } }), { status: 200 });
     }
@@ -329,6 +375,140 @@ await check("переименование slug: новый файл + удале
   assert(response.status === 200, `статус ${response.status}`);
   assert(calls.some((c) => c.method === "PUT" && c.url.includes("renamed-article.md")), "новый файл не создан");
   assert(calls.some((c) => c.method === "DELETE" && c.url.includes("test-article.md")), "старый файл не удалён");
+});
+
+console.log("\nкейсы");
+
+const validCase = {
+  meta: { ...CASE_META, teaser: { ...CASE_META.teaser, heading: "Новый кейс", intro: "Вступление тизера." } },
+  body: CASE_BODY,
+};
+
+await check("без сессии список кейсов → 401", async () => {
+  mockGithub();
+  const response = await studio("/studio/api/cases");
+  assert(response.status === 401, `ожидали 401, получили ${response.status}`);
+});
+
+await check("список, разделы и темы отдаются", async () => {
+  mockGithub();
+  const { token } = await login();
+  const response = await studio("/studio/api/cases", { cookie: `nia_studio=${token}` });
+  const data = await response.json();
+  assert(response.status === 200 && data.ok, `статус ${response.status}`);
+  assert(data.cases.length === 1 && data.cases[0].slug === "demo-case", "кейс не найден");
+  assert(data.cases[0].url === "/brand/demo-case/", `url: ${data.cases[0].url}`);
+  assert(data.sections.some((item) => item.key === "brand"), "нет раздела brand");
+  assert(data.themes.includes("lime"), "нет темы lime");
+});
+
+await check("кейс открывается вместе с телом", async () => {
+  mockGithub();
+  const { token } = await login();
+  const response = await studio("/studio/api/case?slug=demo-case", { cookie: `nia_studio=${token}` });
+  const data = await response.json();
+  assert(response.status === 200 && data.ok, `статус ${response.status}`);
+  assert(data.meta.title === CASE_META.title, "метаданные не те");
+  assert(data.body.includes("<h1>"), "тело не отдано");
+});
+
+await check("HTML без h1 отклоняется, коммита нет", async () => {
+  mockGithub();
+  const { token } = await login();
+  const response = await studio("/studio/api/case", {
+    method: "POST",
+    cookie: `nia_studio=${token}`,
+    origin: "https://narrativeintelligence.ru",
+    body: { meta: validCase.meta, body: `<p>${"текст ".repeat(60)}</p>` },
+  });
+  assert(response.status === 400, `ожидали 400, получили ${response.status}`);
+  assert(!calls.some((c) => c.method === "PUT"), "коммит не должен создаваться");
+});
+
+await check("валидация метаданных ловит короткое описание и пустой visual", async () => {
+  assert(validateCase({}).length > 0, "пустой объект прошёл");
+  assert(validateCase({ ...CASE_META, description: "коротко." }).some((e) => e.includes("description")), "описание не проверено");
+  assert(validateCase({ ...CASE_META, visual: {} }).some((e) => e.includes("visual.kicker")), "visual не проверен");
+  assert(validateCaseBody("<p>коротко</p>").some((e) => e.includes("короче")), "тело не проверено");
+});
+
+await check("публикация пишет html + json отдельными коммитами", async () => {
+  mockGithub();
+  const { token } = await login();
+  const response = await studio("/studio/api/case", {
+    method: "POST",
+    cookie: `nia_studio=${token}`,
+    origin: "https://narrativeintelligence.ru",
+    body: { meta: { ...validCase.meta, slug: "new-case" }, body: validCase.body },
+  });
+  const data = await response.json();
+  assert(response.status === 200 && data.ok, `${response.status} ${JSON.stringify(data)}`);
+  const puts = calls.filter((c) => c.method === "PUT");
+  assert(puts.some((c) => c.url.includes("new-case.html")), "нет коммита html");
+  assert(puts.some((c) => c.url.includes("new-case.json")), "нет коммита json");
+  const metaPut = puts.find((c) => c.url.includes("new-case.json"));
+  const written = JSON.parse(Buffer.from(metaPut.body.content, "base64").toString("utf8"));
+  assert(written.slug === "new-case" && written.teaser.heading === "Новый кейс", "метаданные записаны неверно");
+  assert(caseStore["content/cases/new-case.html"].includes("<h1>"), "html не сохранён в сторе");
+});
+
+await check("занятый slug → 409", async () => {
+  mockGithub();
+  const { token } = await login();
+  const response = await studio("/studio/api/case", {
+    method: "POST",
+    cookie: `nia_studio=${token}`,
+    origin: "https://narrativeintelligence.ru",
+    body: { meta: { ...validCase.meta, slug: "demo-case" }, body: validCase.body },
+  });
+  assert(response.status === 409, `ожидали 409, получили ${response.status}`);
+});
+
+await check("переименование: новые файлы + удаление старых", async () => {
+  mockGithub();
+  const { token } = await login();
+  const response = await studio("/studio/api/case", {
+    method: "POST",
+    cookie: `nia_studio=${token}`,
+    origin: "https://narrativeintelligence.ru",
+    body: {
+      meta: { ...validCase.meta, slug: "renamed-case" },
+      body: validCase.body,
+      original: { slug: "demo-case", section: "brand" },
+    },
+  });
+  assert(response.status === 200, `статус ${response.status}`);
+  assert(calls.some((c) => c.method === "PUT" && c.url.includes("renamed-case.html")), "новый html не создан");
+  assert(calls.some((c) => c.method === "DELETE" && c.url.includes("demo-case.html")), "старый html не удалён");
+  assert(calls.some((c) => c.method === "DELETE" && c.url.includes("demo-case.json")), "старый json не удалён");
+});
+
+await check("удаление кейса убирает html и json", async () => {
+  mockGithub();
+  const { token } = await login();
+  const response = await studio("/studio/api/case?slug=demo-case", {
+    method: "DELETE",
+    cookie: `nia_studio=${token}`,
+    origin: "https://narrativeintelligence.ru",
+  });
+  assert(response.status === 200, `статус ${response.status}`);
+  assert(calls.filter((c) => c.method === "DELETE").length === 2, "должно быть два DELETE");
+  assert(!caseStore["content/cases/demo-case.json"], "json остался в сторе");
+});
+
+await check("разделы JS и Python не разошлись", async () => {
+  const { readFileSync } = await import("node:fs");
+  const py = readFileSync(new URL("../scripts/case_meta.py", import.meta.url), "utf8");
+  const block = /SECTIONS = \{([\s\S]*?)\n\}/.exec(py)?.[1] || "";
+  const pySections = [...block.matchAll(/^    "([a-z]+)": \{/gm)].map((match) => match[1]);
+  assert(pySections.length > 0, "не удалось прочитать SECTIONS из case_meta.py");
+  assert(
+    JSON.stringify(pySections.sort()) === JSON.stringify(Object.keys(CASE_SECTIONS).sort()),
+    `Python: ${pySections} / JS: ${Object.keys(CASE_SECTIONS)}`,
+  );
+  const themes = /THEMES = \{([^}]*)\}/.exec(py)?.[1] || "";
+  const pyThemes = [...themes.matchAll(/"([a-z]+)"/g)].map((match) => match[1]).sort();
+  assert(JSON.stringify(pyThemes) === JSON.stringify([...CASE_THEMES].sort()), `темы: ${pyThemes}`);
 });
 
 await check("страница /studio отдаётся ассетом (вход в том же документе)", async () => {

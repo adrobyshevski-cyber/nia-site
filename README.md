@@ -139,7 +139,7 @@ npm run build                          # build-cases.py + build-insights.py
 
 ## Админка /studio
 
-Редактор статей на сайте: `https://narrativeintelligence.ru/studio/`. Закрыт паролем, страница не индексируется (`noindex` + `X-Robots-Tag` + `Disallow: /studio/`).
+Редактор статей и кейсов на сайте: `https://narrativeintelligence.ru/studio/`. Закрыт паролем, страница не индексируется (`noindex` + `X-Robots-Tag` + `Disallow: /studio/`).
 
 Возможности: список статей с черновиками, форма всех полей front matter, Markdown-редактор с превью, «Сохранить черновик», «Опубликовать», удаление, переименование slug.
 
@@ -176,7 +176,7 @@ npx wrangler dev        # http://localhost:8788 — статика + /api/lead
 ```bash
 npm run build                               # build-cases.py + build-insights.py (страницы, тизеры, sitemap)
 node scripts/check-lead.mjs                 # 20 сценариев: валидация, honeypot, роутинг, каналы
-node scripts/check-studio.mjs               # 19 сценариев: front matter, пароль, сессия, Origin, маршруты
+node scripts/check-studio.mjs               # 29 сценариев: front matter, пароль, сессия, Origin, маршруты, кейсы
 node scripts/check-import.mjs               # 12 сценариев импорта статьи из .md/.txt
 python scripts/check-cases.py               # 25 проверок кейсов: метаданные, HTML, тизеры
 python scripts/check-links.py                # ссылки, редиректы, формы, canonical/OG/sitemap, дубли id

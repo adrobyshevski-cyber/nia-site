@@ -136,7 +136,7 @@ print("check-cases: URL")
 check("URL brand", lambda: _eq(case_meta.case_url("brand", "demo-case"), "/brand/demo-case/"))
 check("URL audit", lambda: _eq(case_meta.case_url("audit", "x"), "/audit/x/"))
 check("путь страницы", lambda: _ends(case_meta.case_path("brand", "x").as_posix(), "public/brand/x/index.html"))
-check("OG-путь", lambda: _eq(case_meta.og_image("x"), "/og/case-x.png"))
+check("OG-путь (шаблон по теме)", lambda: _eq(case_meta.og_image("x"), "/og/case-violet.png"))
 
 print("check-cases: тело")
 check("стили и скрипты выносятся", lambda: _eq(

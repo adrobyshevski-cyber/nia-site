@@ -499,6 +499,7 @@
     await loadList();
     if (articles.length) await openArticle(articles[0].slug);
     else newArticle();
+    document.dispatchEvent(new CustomEvent("nia:studio-ready"));
   };
 
   $("login-form").addEventListener("submit", async (event) => {

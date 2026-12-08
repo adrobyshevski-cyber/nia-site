@@ -46,7 +46,7 @@ public/                        ← корень ассетов, отдаётся
   practices/                    6 страниц; audit.html и brand.html — meta-refresh заглушки
   demo/                         /demo: экспресс-аудит для QR (index.html, demo.css, demo.js)
   privacy/index.html            политика обработки ПД (черновик, плейсхолдеры реквизитов)
-  studio/                       админка редакции (index.html, studio.css, studio.js, import.js)
+  studio/                       админка редакции (index.html, studio.css, studio.js, cases.js, import.js)
   crm/                          CRM: вход, список лидов, карточка (index.html, crm.css, crm.js)
 
 content/articles/*.md           ← ИСТОЧНИК ПРАВДЫ для insights
@@ -61,7 +61,8 @@ lib/crm.js                      CRM на D1: лиды, сделки, актив�
 lib/auth.js                     пароль /studio, подписанная cookie, лимит попыток
 lib/frontmatter.js              разбор и сборка файла статьи
 lib/github.js                   GitHub Contents API: чтение, коммит, удаление
-lib/studio.js                   маршруты /studio/*
+lib/studio.js                   маршруты /studio/* (статьи и кейсы)
+lib/case.js                     правила кейсов для студии: разделы, темы, валидация
 
 worker.js                       роутинг, security-заголовки, политика кэша; scheduled: напоминания CRM, догон ручных аудитов, срок хранения
 wrangler.jsonc                  конфиг Worker'а, ассетов, KV и переменных движка
@@ -71,7 +72,7 @@ scripts/build-cases.py          сборка кейсов: страницы, т�
 scripts/case_meta.py            реестр разделов и валидация метаданных кейса
 scripts/check-cases.py          25 тестов кейсов: метаданные, безопасность HTML, тизеры
 scripts/check-lead.mjs          20 тестов заявок
-scripts/check-studio.mjs        19 тестов студии
+scripts/check-studio.mjs        29 тестов студии: статьи и кейсы
 scripts/check-import.mjs        12 тестов импорта статьи
 scripts/check-audit.mjs         49 тестов /demo
 scripts/check-crm.mjs           62 теста CRM: напоминания, CSV, события, срок хранения, пагинация, аудиты
@@ -187,7 +188,7 @@ CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=9c43f65513791f4aaf18522bf44c7d28 
 | Проверка | Запуск | Покрытие |
 |---|---|---|
 | Заявки | `node scripts/check-lead.mjs` | 20 сценариев: валидация, honeypot, formData без JS, 303 для нативной отправки, www→apex, ошибки каналов |
-| Студия | `node scripts/check-studio.mjs` | 19: пароль, сессия, Origin, коммиты, отчёт |
+| Студия | `node scripts/check-studio.mjs` | 29: пароль, сессия, Origin, коммиты, отчёт, кейсы |
 | Импорт статьи | `node scripts/check-import.mjs` | 12: front matter, «паспорт», эвристики, slug, предупреждения |
 | `/demo` | `node scripts/check-audit.mjs` | 49: URL/телефон, лимиты устройства и IP, квота события, конкуренты (до 2, дубли/свой сайт), маппинг состояний StoryAudit, авто-публикация (вкл/выкл/отказ), архив отчёта, HTML-файл в Telegram, деградация при сбоях |
 | CRM | `node scripts/check-crm.mjs` | 62: схема на настоящем SQLite, напоминания (дедуп, сбой Telegram, сброс отметки) (`node:sqlite`), дедуп по `report_token`, поиск/фильтры, сделки, активность стадий, каскад при удалении, 401/403/503/404 API |
@@ -196,21 +197,22 @@ CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=9c43f65513791f4aaf18522bf44c7d28 
 | Статика и SEO | `python scripts/check-links.py` | 200+ ссылок, редиректы, формы, canonical/OG, sitemap ↔ noindex, дубли id |
 | Сборка актуальна | CI: `build-insights.py` + `git diff --quiet -- public` | забыл пересобрать → красный пуш |
 
-В CI: lead 20, studio 19, import 12, audit 49, crm 62, health 5, seo_audit и check-links; Builder — 383 pytest. Всё гоняется до деплоя. Локальная приёмка: `npx wrangler dev`; проверка на реальном edge с настоящими секретами — `npx wrangler dev --remote`.
+В CI: lead 20, studio 29, import 12, cases 25, audit 49, crm 62, health 5, seo_audit и check-links; Builder — 383 pytest. Всё гоняется до деплоя. Локальная приёмка: `npx wrangler dev`; проверка на реальном edge с настоящими секретами — `npx wrangler dev --remote`.
 
 ## 8. Админка /studio
 
-`/studio/` — редактор статей: вход по паролю, список с черновиками, все поля front matter, Markdown с превью, сохранение черновика, публикация, удаление, переименование slug.
+`/studio/` — редактор статей и кейсов: вход по паролю, список с черновиками, все поля front matter, Markdown с превью, сохранение черновика, публикация, удаление, переименование slug. Вкладка «Кейсы»: раздел/title/description/тизер/OG-тема и HTML-файл, публикация коммитом в `content/cases/`.
 
 ```
 lib/auth.js         пароль, cookie-сессия, лимит попыток
 lib/frontmatter.js  разбор/сборка файла статьи
-lib/github.js       Contents API: чтение, коммит, удаление
+lib/case.js         правила кейсов: разделы, темы, валидация метаданных и HTML
+lib/github.js       Contents API: чтение, коммит, удаление (статьи и кейсы)
 lib/studio.js       маршруты /studio/*
-public/studio/      вход и приложение; import.js — импорт .md/.txt
+public/studio/      вход и приложение; import.js — импорт .md/.txt, cases.js — вкладка «Кейсы»
 ```
 
-Публикация = коммит в `content/articles/<slug>.md`, дальше CI собирает и деплоит.
+Публикация = коммит в `content/articles/<slug>.md` или `content/cases/<slug>.{json,html}`, дальше CI собирает и деплоит. Для кейсов OG-картинка: уникальная `public/og/case-<slug>.png`, если её нет — шаблон `/og/case-<theme>.png`.
 
 Импорт: front matter → «паспорт» `Ключ: значение` → эвристики (H1, первый абзац, транслит в slug с дедупликацией, дата, категория по ключевым словам). Студия подсвечивает автоматически выведенные поля и показывает предупреждения. `.docx` не поддерживается намеренно (mammoth 405 КБ) — отложено.
 
@@ -511,7 +513,7 @@ Retention CRM: dry-run показал 0 лидов с ПД старше 180 дн
 | Клиенты/кейсы (P1) | D1 `clients/workspaces/workspace_stages`, convert из лида, bridge `sync-cases.py`, карточка «Кейс» | §12, `docs/SMOKE_P1.md` |
 | Console (локально) | Next :3000, `/crm` read-only, вход тем же паролем через Builder, Stage Studio/прогресс | `dissolved_brand/docs/HANDOFF.md` |
 | Builder/StoryAudit runtime | local-first: автозапуск, watchdog, backup; VPS отложен | `docs/LOCAL_RUNTIME.md` |
-| Тесты | lead 20, studio 19, import 12, cases 25, audit 49, crm 62, health 5, seo_audit, links 0; Builder 383; `next build` зелёный | §7 |
+| Тесты | lead 20, studio 29, import 12, cases 25, audit 49, crm 62, health 5, seo_audit, links 0; Builder 383; `next build` зелёный | §7 |
 | Дальше | контент-план SEO (расширить /audit/, /brand/, кейсы), VPS при SLA/втором пользователе, Resend, .docx | §13, `docs/SEO.md` |
 
 Секреты: Worker — `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `ADMIN_PASSWORD_HASH`, `SESSION_SECRET`, `GITHUB_TOKEN`, `AUDIT_INTERNAL_TOKEN`, `BRIDGE_TOKEN` (Cloudflare secrets); Builder — `.env` (gitignored) с тем же `BRIDGE_TOKEN` и `ADMIN_PASSWORD_HASH`; StoryAudit — `.env.production`; CI — `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (GitHub Secrets).

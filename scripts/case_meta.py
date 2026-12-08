@@ -83,8 +83,11 @@ def case_path(section: str, slug: str) -> Path:
     return PUBLIC / case_url(section, slug).lstrip("/") / "index.html"
 
 
-def og_image(slug: str) -> str:
-    return f"/og/case-{slug}.png"
+def og_image(slug: str, theme: str = "violet") -> str:
+    """Уникальная OG, если её сгенерировали; иначе шаблон по теме оформления."""
+    if (PUBLIC / "og" / f"case-{slug}.png").is_file():
+        return f"/og/case-{slug}.png"
+    return f"/og/case-{theme}.png"
 
 
 def load_cases() -> list[dict]:

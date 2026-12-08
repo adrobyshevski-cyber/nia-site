@@ -52,7 +52,7 @@ def fit_font(draw, lines, start, max_width, bold):
     return ImageFont.truetype(font_path, 28)
 
 
-def build(meta):
+def build(meta, filename=None):
     palette = PALETTES.get(meta.get("theme", "violet"), PALETTES["violet"])
     bg = palette["bg"]
     img = glow((W, H), palette["glow"], (960, 90), 720, bg)
@@ -87,12 +87,30 @@ def build(meta):
     draw.text((W - 72 - text_w, 104), "narrativeintelligence.ru", font=domain, fill=palette["muted"])
 
     OUT.mkdir(parents=True, exist_ok=True)
-    path = OUT / f"case-{meta['slug']}.png"
+    path = OUT / (filename or f"case-{meta['slug']}.png")
     img.save(path, "PNG", optimize=True)
     return path, os.path.getsize(path)
 
 
+DEFAULTS = {
+    "lime": {"kicker": "NIA / ПРИМЕР", "wordmark": "КЕЙС", "slogan": "Концепция растворённого бренда.", "meta": "DISSOLVED BRAND · NIA"},
+    "violet": {"kicker": "NIA / ПРИМЕР", "wordmark": "КЕЙС", "slogan": "Смысловая архитектура и участие.", "meta": "NARRATIVE INTELLIGENCE AGENCY"},
+    "teal": {"kicker": "NIA / ПРИМЕР", "wordmark": "АУДИТ", "slogan": "Narrative Audit: диагностика смыслов.", "meta": "NARRATIVE INTELLIGENCE AGENCY"},
+    "peach": {"kicker": "NIA / ПРИМЕР", "wordmark": "КЕЙС", "slogan": "Практика NIA.", "meta": "NARRATIVE INTELLIGENCE AGENCY"},
+}
+
+
+def make_defaults() -> int:
+    for theme, visual in DEFAULTS.items():
+        meta = {"slug": theme, "section": "brand", "theme": theme, "visual": visual}
+        out, size = build(meta, f"case-{theme}.png")
+        print(f"{out.relative_to(REPO)}  {size // 1024} КБ")
+    return 0
+
+
 def main() -> int:
+    if "--defaults" in sys.argv:
+        return make_defaults()
     files = sorted(CASES.glob("*.json"))
     if not files:
         print("make-case-og: нет content/cases/*.json", file=sys.stderr)
