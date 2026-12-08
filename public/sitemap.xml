@@ -16,11 +16,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://narrativeintelligence.ru/brand/na-sleduyushchiy/</loc>
-    <lastmod>2026-12-08</lastmod>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://narrativeintelligence.ru/insights/</loc>
     <lastmod>2026-11-26</lastmod>
     <priority>0.8</priority>
@@ -39,5 +34,10 @@
     <loc>https://narrativeintelligence.ru/insights/dissolved-branding/</loc>
     <lastmod>2026-11-20</lastmod>
     <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://narrativeintelligence.ru/brand/na-sleduyushchiy/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <priority>0.6</priority>
   </url>
 </urlset>

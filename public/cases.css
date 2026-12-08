@@ -1,0 +1,52 @@
+/* Стили примеров-кейсов: тизеры в разделах и шапка/подвал страниц кейсов.
+   Генерируется/подключается scripts/build-cases.py. Все классы — с префиксом .nia- */
+
+/* --- плашка «назад в раздел» на странице кейса --- */
+.nia-ribbon{background:#0b0b12;color:#cbc7dc;font:13px/1.4 Inter,system-ui,sans-serif;border-bottom:1px solid #2a2640}
+.nia-ribbon-wrap{width:min(calc(100% - 44px),1200px);margin:auto;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;min-height:44px;padding-block:8px}
+.nia-ribbon a{color:#e8e3ff;text-decoration:none;border-bottom:1px solid #5b5282;padding-bottom:1px}
+.nia-ribbon a:hover{border-color:#a394ff}
+.nia-ribbon span{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#a99cd6;font-weight:700}
+@media(max-width:740px){.nia-ribbon-wrap{padding-block:9px}}
+
+/* --- подвал страницы кейса --- */
+.nia-case-footer{border-top:1px solid #ffffff1f;background:#0b0b12;padding:28px 0 40px;color:#b6b2c8;font:12.5px/1.6 Inter,system-ui,sans-serif}
+.nia-case-footer-wrap{width:min(calc(100% - 44px),1200px);margin:auto;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.nia-case-footer a{color:#cfc8e6;text-decoration:none;border-bottom:1px solid #4c4566;padding-bottom:1px}
+.nia-case-footer a:hover{border-color:#a394ff;color:#f7f5fc}
+
+/* --- секция с тизерами в разделе сайта --- */
+.nia-cases-section{padding:92px 0;border-top:1px solid #ffffff13}
+.nia-cases-wrap{width:min(calc(100% - 44px),1200px);margin:auto}
+.nia-cases-heading{font:800 clamp(30px,4vw,48px)/1.12 Manrope,system-ui,sans-serif;letter-spacing:-.045em;margin:0 0 24px}
+.nia-cases-grid{display:grid;gap:18px}
+
+.nia-case{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);background:linear-gradient(160deg,#1e1b31,#14141e);border:1px solid #ffffff22;border-radius:20px;overflow:hidden;color:#f7f5fc;font:15px/1.62 Inter,system-ui,sans-serif}
+.nia-case *{box-sizing:border-box}
+.nia-case__visual{position:relative;overflow:hidden;padding:28px;display:flex;flex-direction:column;justify-content:space-between;gap:22px;min-height:320px}
+.nia-case__visual:after{content:"";position:absolute;right:-46px;bottom:-96px;width:250px;height:250px;border:1px solid currentColor;opacity:.22;border-radius:50%;box-shadow:0 0 0 30px #ffffff0a,0 0 0 64px #ffffff08;pointer-events:none}
+.nia-case--lime .nia-case__visual{background:#d4fc71;color:#172520}
+.nia-case--violet .nia-case__visual{background:#c2b5ff;color:#1b1633}
+.nia-case--teal .nia-case__visual{background:#81c9c9;color:#0f2020}
+.nia-case--peach .nia-case__visual{background:#ffc78a;color:#2a1c0c}
+.nia-case__kicker{font-size:10px;letter-spacing:.18em;text-transform:uppercase;font-weight:800;position:relative;z-index:1}
+.nia-case__mark{font:900 clamp(30px,4.4vw,50px)/.94 Manrope,system-ui,sans-serif;letter-spacing:-.06em;position:relative;z-index:1;overflow-wrap:anywhere}
+.nia-case__foot{position:relative;z-index:1}
+.nia-case__slogan{display:block;font:800 clamp(17px,2vw,22px)/1.26 Manrope,system-ui,sans-serif;letter-spacing:-.02em;max-width:22ch}
+.nia-case__meta{display:block;margin-top:14px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;font-weight:800;opacity:.85}
+
+.nia-case__body{padding:30px;display:flex;flex-direction:column;gap:12px}
+.nia-case__eyebrow{font-size:10px;letter-spacing:.17em;text-transform:uppercase;font-weight:800;color:#c2b5ff;margin:0}
+.nia-case__heading{font:800 clamp(21px,2.3vw,28px)/1.24 Manrope,system-ui,sans-serif;letter-spacing:-.035em;margin:0}
+.nia-case__intro{color:#c4bfd4;margin:0;font-size:14.5px}
+.nia-case__steps{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:10px;counter-reset:nia-case-step}
+.nia-case__steps li{counter-increment:nia-case-step;display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start;color:#c9c4d9;font-size:13px}
+.nia-case__steps li:before{content:counter(nia-case-step);background:#342e57;color:#d5caff;border-radius:8px;height:26px;display:grid;place-items:center;font-weight:800;font-size:12px}
+.nia-case__steps b{display:block;color:#f4f1fb;font-weight:700}
+.nia-case__steps span{display:block}
+.nia-case__cta{align-self:flex-start;margin-top:4px;display:inline-flex;align-items:center;gap:8px;border:1px solid #7562c9;border-radius:999px;padding:11px 18px;font-size:13px;font-weight:700;color:#f7f5fc;text-decoration:none;background:#2a2444}
+.nia-case__cta:hover{background:#362e5c;border-color:#a394ff}
+.nia-case__note{margin:0;font-size:11.5px;color:#8f89a6}
+
+@media(max-width:860px){.nia-case{grid-template-columns:1fr}.nia-case__visual{min-height:250px}.nia-case__body{padding:24px}}
+@media(max-width:550px){.nia-cases-section{padding:62px 0}.nia-cases-wrap{width:calc(100% - 32px)}.nia-case__visual{padding:22px;min-height:220px}.nia-case__body{padding:20px}}

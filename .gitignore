@@ -22,3 +22,7 @@ _archive/
 
 # Сгенерированные QR для ивентов
 qr/
+
+# Python
+__pycache__/
+*.pyc

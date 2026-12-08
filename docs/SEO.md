@@ -189,8 +189,9 @@ Google IndexNow не использует — для него sitemap + URL Insp
 
 ---
 
-## 5. Чек-лист после запуска / новой статьи
+## 5. Чек-лист после запуска / новой статьи / нового кейса
 
+0. Кейс: `npm run build` (build-cases.py + build-insights.py) → страница и тизер в разделе, sitemap обновлён; руками `public/<раздел>/<slug>/` не правим.
 1. `python scripts/build-insights.py` → sitemap и каталог обновлены.
 2. `python scripts/seo_audit.py` — 0 ошибок.
 3. Пуш → CI (check + deploy) зелёный.

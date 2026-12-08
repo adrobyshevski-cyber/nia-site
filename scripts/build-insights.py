@@ -24,6 +24,9 @@ import mistune
 import yaml
 from bs4 import BeautifulSoup
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from case_meta import load_cases  # noqa: E402
+
 REPO = Path(__file__).resolve().parents[1]
 PUBLIC = REPO / "public"
 CONTENT = REPO / "content" / "articles"
@@ -316,9 +319,9 @@ def write_sitemap(articles):
         ("/", STATIC_LAST_MOD, "1.0"),
         ("/audit/", STATIC_LAST_MOD, "0.9"),
         ("/brand/", CASE_LAST_MOD, "0.8"),
-        ("/brand/na-sleduyushchiy/", CASE_LAST_MOD, "0.6"),
         ("/insights/", max([STATIC_LAST_MOD] + [a["date"] for a in articles]), "0.8"),
     ] + [(a["url"], a["date"], "0.7") for a in articles]
+    pages += [(case["_url"], case["date"], "0.6") for case in load_cases()]
 
     rows = "\n".join(
         f"  <url>\n    <loc>{SITE}{url}</loc>\n    <lastmod>{lastmod}</lastmod>\n    <priority>{priority}</priority>\n  </url>"

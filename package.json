@@ -7,15 +7,16 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "build": "python scripts/build-insights.py",
-    "check": "node scripts/check-lead.mjs && node scripts/check-studio.mjs && node scripts/check-import.mjs && node scripts/check-audit.mjs && node scripts/check-crm.mjs && python scripts/check-links.py",
+    "build": "python scripts/build-cases.py && python scripts/build-insights.py",
+    "check": "node scripts/check-lead.mjs && node scripts/check-studio.mjs && node scripts/check-import.mjs && node scripts/check-audit.mjs && node scripts/check-crm.mjs && python scripts/check-cases.py && python scripts/check-links.py",
     "check:leads": "node scripts/check-lead.mjs",
     "check:studio": "node scripts/check-studio.mjs",
     "check:links": "python scripts/check-links.py",
     "check:import": "node scripts/check-import.mjs",
     "check:audit": "node scripts/check-audit.mjs",
     "check:crm": "node scripts/check-crm.mjs",
-    "qr": "python scripts/make-qr.py"
+    "qr": "python scripts/make-qr.py",
+    "check:cases": "python scripts/check-cases.py"
   },
   "devDependencies": {
     "wrangler": "^4.169.0"

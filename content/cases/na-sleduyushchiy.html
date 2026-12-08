@@ -1,0 +1,185 @@
+<style>
+:root{--ink:#17211e;--paper:#f6f5ee;--soft:#eceee4;--line:#cbd1c4;--mint:#d4fc71;--muted:#4b5750;--dark:#172520;--light:#eef1e8}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:5rem}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.58 system-ui,-apple-system,"Segoe UI",sans-serif}a{color:inherit}button,select{font:inherit}button,select,summary{cursor:pointer}a:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #477c44;outline-offset:4px}.wrap{width:min(1160px,calc(100% - 72px));margin:auto}.top{background:var(--dark);color:var(--light);position:sticky;top:0;z-index:2;border-bottom:1px solid #43534a}.bar{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:22px}.wordmark{font-weight:900;letter-spacing:-.04em;text-decoration:none;white-space:nowrap}.wordmark span{color:var(--mint)}nav{display:flex;gap:24px;align-items:center;flex-wrap:wrap;font-size:.81rem}nav a{text-decoration:none}nav a:hover{text-decoration:underline}.hero{background:var(--dark);color:var(--light);overflow:hidden}.hero-inner{display:grid;grid-template-columns:1.15fr .85fr;align-items:center;gap:42px;padding-block:74px 83px}.eyebrow{font-size:.77rem;letter-spacing:.13em;text-transform:uppercase;font-weight:800}.hero .eyebrow,.inverse .eyebrow{color:var(--mint)}h1,h2,h3,p{margin:0}h1{font-size:clamp(2.65rem,5.55vw,5.05rem);letter-spacing:-.091em;line-height:.84;font-weight:950;margin:23px 0 29px}h2{font-size:clamp(2rem,4.6vw,4.15rem);line-height:1;letter-spacing:-.064em;margin:.25em 0 .45em}h3{font-size:1.19rem;line-height:1.22;letter-spacing:-.025em;margin-bottom:.48em}p+p{margin-top:.7em}.hero .lead{max-width:38ch;color:#e0e8de}.lead{font-size:clamp(1rem,2vw,1.3rem);max-width:68ch}.hero .button{margin-top:27px}.button{display:inline-block;background:var(--mint);color:var(--ink);border:1px solid var(--ink);border-radius:3px;font-weight:800;text-decoration:none;padding:9px 15px}.button:hover{background:#e8ffad}.stage{position:relative;display:grid;place-items:center;min-height:435px;isolation:isolate;border:1px solid #526158;background:radial-gradient(ellipse at 58% 34%,#586b57 0,#34473e 39%,#223129 76%);margin:0}.stage:after{position:absolute;content:"";z-index:-1;bottom:9%;height:28px;width:65%;background:#0009;filter:blur(16px);border-radius:50%}.pack{position:relative;color:#16201a;width:58%;min-width:184px;max-width:252px;min-height:309px;padding:31px 18px 22px;background:linear-gradient(112deg,#6e8d39,#c3ec63 6%,#daf990 27%,#c4ef63 73%,#9fb856 97%);border-radius:11px 11px 19px 19px;border:1px solid #81994c;transform:rotate(-7deg);box-shadow:16px 21px 30px #121e18a0;display:grid;align-content:space-between;gap:22px}.pack:before,.pack:after{position:absolute;content:"";inset:7px 5px auto;height:9px;border-block:1px solid #43562744;background:repeating-linear-gradient(0deg,#43562724 0 1px,transparent 1px 3px)}.pack:after{inset:auto 5px 6px}.pack small,.pack figcaption{font-size:.66rem;font-weight:800}.pack strong{font-size:clamp(1.05rem,2vw,1.55rem);line-height:.9;letter-spacing:-.085em;font-weight:950}.pack .band{border-top:2px solid;padding-top:9px;font-weight:800;line-height:1.2}.stage>figcaption{position:absolute;bottom:9px;right:13px;font-size:.72rem;color:#eff4e8}.strip{background:var(--mint);border-bottom:1px solid #adc95e;padding:16px 0;font-weight:750}.strip .wrap{display:flex;justify-content:space-between;gap:26px;flex-wrap:wrap}.section{padding:68px 0;border-bottom:1px solid var(--line)}.tint{background:var(--soft)}.inverse{background:var(--dark);color:var(--light)}.inverse .note{color:#d8e2d9}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:24px}.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:21px;border:1px solid var(--line);background:#fff8}.card p,.note{font-size:.91rem}.note{color:var(--muted);margin-top:12px}.selected{background:#e9f9ca;border-color:#a6bc86}.selected .note{color:var(--ink)}.compact{margin:.65em 0 0;padding-left:1.15em}.compact li+li{margin-top:.34em}.quote{font-size:clamp(1.45rem,3.2vw,2.7rem);font-weight:850;line-height:1.08;letter-spacing:-.04em;margin:19px 0 14px;padding-left:18px;border-left:5px solid #6f9c40}.table-outer{overflow-x:auto;border:1px solid var(--line);margin-top:22px}table{width:100%;border-collapse:collapse;font-size:.89rem;min-width:630px}th,td{text-align:left;vertical-align:top;padding:12px 14px;border-bottom:1px solid var(--line)}th{background:#e1e7d8;font-size:.79rem}tbody tr:last-child>*{border-bottom:0}tbody tr:nth-child(even){background:#ffffff60}tbody th{width:19%;background:transparent;font-size:inherit}details{margin-top:15px;border:1px solid var(--line);padding:11px 15px;background:#fff6}summary{font-weight:780}details[open] summary{margin-bottom:8px}.demo{display:grid;grid-template-columns:.75fr 1.25fr;gap:25px;margin-top:25px;align-items:start}.demo label{display:block;font-weight:700;margin-bottom:7px}.demo select{width:100%;max-width:360px;background:#fff;color:var(--ink);padding:10px;border:1px solid #68786b;border-radius:3px}.demo-card{background:var(--mint);color:var(--ink);padding:26px;border-radius:3px}.demo-card p{white-space:pre-line}.demo-card .button{margin-top:16px;background:#fff}.feedback{min-height:1.5em;margin-top:8px;font-size:.85rem}.path{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:22px}.path>div{border-top:3px solid #7fa852;padding:9px 10px 0 0}.path strong{display:block}.palette{display:flex;flex-wrap:wrap;gap:9px;margin:.7em 0}.swatch{padding:5px 10px;border:1px solid #79867e;font-size:.78rem;font-weight:800}.green{background:#d4fc71}.milk{background:#f6f5ee}.black{background:#172520;color:#fff}.footer{padding:28px 0 40px;font-size:.82rem;color:var(--muted)}.footer a{font-weight:750}
+@media(max-width:850px){.hero-inner{gap:24px}.wrap{width:calc(100% - 44px)}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:740px){html{scroll-padding-top:7rem}.wrap{width:calc(100% - 32px)}.bar{align-items:flex-start;flex-direction:column;justify-content:center;gap:6px;padding-block:8px}nav{gap:4px 13px}.hero-inner,.grid,.grid.two,.demo{grid-template-columns:1fr}.hero-inner{padding-block:48px 39px}.stage{min-height:354px}.pack{min-height:261px}.section{padding-block:44px}.path{grid-template-columns:1fr 1fr}.strip .wrap{gap:4px}.hero h1{font-size:clamp(2rem,10vw,4.2rem)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}@media print{.top{position:static}nav,.button,.demo select,.demo label,.feedback{display:none}.wrap{width:100%}.section,.hero-inner{padding:24px 0}.stage{min-height:330px}.grid,.card,figure,tr{break-inside:avoid}body{font-size:11pt}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}table{min-width:0}}
+</style>
+
+<header class="top"><div class="wrap bar"><a class="wordmark" href="#top">НА СЛЕДУЮЩИЙ <span>↗</span></a><nav aria-label="Разделы концепции"><a href="#core">Ядро</a><a href="#culture">Культура</a><a href="#ritual">Соавторство</a><a href="#kit">Визуальный код</a><a href="#rules">Правила</a><a href="#launch">Пилот</a></nav></div></header>
+<main>
+<section class="hero"><div class="wrap hero-inner">
+<div><p class="eyebrow">Концепция растворённого бренда</p><h1>НА<br>СЛЕДУЮЩИЙ</h1><p class="lead">Стиральный порошок для мужчин, которые сами стирают одежду после тренировки, работы и выходных. <strong>Постирал. Готов к следующему.</strong></p><a class="button" href="#demo">Попробовать карточку сообщества</a></div>
+<figure class="stage"><div class="pack" aria-label="Эскиз упаковки НА СЛЕДУЮЩИЙ"><small>СТИРАЛЬНЫЙ ПОРОШОК</small><strong>НА<br>СЛЕДУЮЩИЙ ↗</strong><div class="band">ПОВСЕДНЕВНАЯ<br>СТИРКА</div><small>Постирал. Готов к следующему.</small></div><figcaption>Концепт упаковки</figcaption></figure>
+</div></section>
+<div class="strip"><div class="wrap"><span>Стартовая микрокультура — любительские спортивные команды</span><span>География пилота — Минск, рабочая гипотеза</span></div></div>
+
+<section class="section" id="core"><div class="wrap">
+<p class="eyebrow">Ядро смысла · Core Claim</p><h2>Одежда готова к следующему делу.</h2>
+<p class="lead">После зала, футбола или поездки стирка часто остаётся незакрытой задачей. Бренд делает первый шаг понятным и превращает бытовой опыт покупателей в короткие подсказки, которыми хочется поделиться.</p>
+<div class="grid">
+<article class="card selected"><h3>Готов к следующему</h3><p>Выбранное ядро. Связывает стирку с тем, что уже есть в планах, и даёт фразу, которую можно подставить в разные ситуации.</p></article>
+<article class="card"><h3>Свой порядок</h3><p>Акцент на самостоятельности и понятной инструкции. Проверяем, звучит ли это как обещание порошка или как название сервиса уборки.</p></article>
+<article class="card"><h3>После занятия</h3><p>Акцент на стирке после нагрузки. Хорошо подходит спортивному запуску, но сужает сценарии на полке.</p></article>
+</div>
+<div class="grid two">
+<article class="card"><h3>Кому и когда</h3><p>Первый сегмент — мужчины 25–45 лет, которые регулярно стирают сами и играют или тренируются в любительских командах. Вторая волна — мужчины, которые сами стирают повседневные вещи после поездок, прогулок и дел дома. Возраст, язык и частоту стирки проверяем интервью.</p><p><strong>Задача покупателя.</strong> Вернувшись с игры, быстро разобраться с формой, чтобы в следующий раз достать чистый комплект.</p></article>
+<article class="card"><h3>Продукт и полка</h3><p>Рабочий SKU — порошок для автоматической стирки повседневных вещей, ценовая гипотеза — средний сегмент. Проверяем два предпочтения по запаху до выбора формулы: нейтральный и лёгкий. На лицевой стороне — назначение, на обороте — таблица дозировки и QR на карточки сообщества.</p><p>Совместимость с тканями, дозировка, масса, аромат и потребительские свойства утверждаются после выбора формулы и испытаний.</p></article>
+</div>
+<div class="table-outer" tabindex="0" role="region" aria-label="Актантная карта"><table><thead><tr><th scope="col">Роль по Греймасу</th><th scope="col">Кто или что</th><th scope="col">Что делает в истории</th></tr></thead><tbody>
+<tr><th scope="row">Субъект</th><td>Человек, который сам стирает</td><td>Разбирает сумку после занятия и готовит комплект к следующему выходу.</td></tr>
+<tr><th scope="row">Объект</th><td>Чистая одежда под рукой</td><td>Меняет состояние героя. Следующее дело можно начать без спешки у корзины для белья.</td></tr>
+<tr><th scope="row">Отправитель</th><td>Следующая тренировка или дело</td><td>Даёт конкретный срок и повод заняться вещами сегодня.</td></tr>
+<tr><th scope="row">Получатель</th><td>Сам герой и люди, с которыми он живёт</td><td>Герою проще собраться. В общем быту меньше незакрытых задач.</td></tr>
+<tr><th scope="row">Помощник</th><td>Бренд, порошок, инструкции, участники</td><td>Дают продукт для стирки и короткие карточки для подготовки вещей и действий после занятия.</td></tr>
+<tr><th scope="row">Оппонент</th><td>«Разберу потом» и путаница при выборе</td><td>Вещи остаются в сумке. Инструкцию приходится искать, а решения принимают в последний момент.</td></tr>
+</tbody></table></div>
+<p class="note"><strong>Миф бренда.</strong> Следующая тренировка начинается вечером после предыдущей. Один участник закрывает свою стирку, делится коротким способом разобрать сумку, и этот способ становится общим правилом команды.</p>
+<div class="grid two">
+<article class="card"><h3>Ценностный контракт</h3><p>«Мы сами отвечаем за свои вещи. Делимся простыми решениями, потому что хорошая бытовая привычка экономит время всей команде».</p><ul class="compact"><li>Самостоятельность в быту</li><li>Понятность инструкций</li><li>Бережное отношение к одежде</li><li>Уважение к чужому времени</li><li>Признание вклада участника</li></ul></article>
+<article class="card"><h3>Границы общности</h3><p><strong>Свои слова.</strong> Порядок, простота, забота, авторство, польза.</p><ul class="compact"><li>Гендерные карикатуры</li><li>Стыд за бытовые ошибки</li><li>Романтизация грязи и запаха</li><li>Опасные бытовые эксперименты</li><li>Неподтверждённые обещания эффективности</li></ul></article>
+</div>
+</div></section>
+
+<section class="section tint" id="culture"><div class="wrap">
+<p class="eyebrow">Культурная карта · Culture Map</p><h2>Из раздевалки в общий чат.</h2>
+<p class="lead">Гипотеза инсайта: участник команды охотно пересылает короткое сообщение, которое помогает всем собраться на следующую игру. Повод работает, когда он привязан к уже знакомому моменту — голосовому капитана, фото после матча или сообщению о следующем сборе.</p>
+<div class="table-outer" tabindex="0" role="region" aria-label="Карта каналов"><table><thead><tr><th scope="col">Среда</th><th scope="col">Роль и повод входа</th><th scope="col">Действие за 10–30 секунд</th><th scope="col">Что расходится дальше</th></tr></thead><tbody>
+<tr><th scope="row">Telegram</th><td>Командный чат после игры</td><td>Переслать карточку, заменить финальную строку или выбрать следующую тему.</td><td>Карточка «После игры» с подписью команды</td></tr>
+<tr><th scope="row">VK</th><td>Публичные истории любительских команд</td><td>Вписать свой сценарий под постом или опубликовать фотошаблон со своей подписью.</td><td>Пост «Готов к следующему» и обсуждение</td></tr>
+<tr><th scope="row">Карточка товара</th><td>Момент выбора на маркетплейсе</td><td>Открыть разрешённый блок Q&amp;A и сверить назначение порошка.</td><td>Ответ по инструкции или вопрос для её следующей версии</td></tr>
+<tr><th scope="row">Упаковка и клуб</th><td>Первая покупка или выдача пробника в клубе</td><td>Сканировать QR, выбрать свой сценарий, сохранить короткую карточку.</td><td>Карточка с версией и именем автора при его согласии</td></tr>
+</tbody></table></div>
+<div class="grid two">
+<article class="card"><h3>Что у аудитории в голове</h3><ol class="compact"><li>Успеет ли комплект высохнуть к следующей игре?</li><li>Где посмотреть, как стирать эту форму?</li><li>Сколько порошка нужно именно для этой загрузки?</li><li>Насколько заметным будет запах на одежде?</li><li>Что положить в сумку, чтобы дома разобрать вещи быстрее?</li></ol></article>
+<article class="card"><h3>Пять контекстов использования</h3><ol class="compact"><li>Домой после вечернего футбола.</li><li>После тренировки в зале.</li><li>После поездки за город.</li><li>После домашних работ или прогулки.</li><li>Обычная стирка рабочей недели.</li></ol></article>
+</div>
+
+<p class="eyebrow" style="margin-top:30px">Крючки внимания · Attention Loops</p>
+<details open><summary>Десять поводов, которые запускают публикацию</summary><p>Последний свисток · сообщение о следующем матче · тренировка под дождём · форма осталась в сумке · в клуб пришёл новичок · две тренировки подряд · выезд команды · вылазка на выходных · первая покупка порошка · вопрос о дозировке.</p></details>
+<details><summary>Три повторяемые петли и три сигнала принадлежности</summary><p><strong>Петли.</strong> После игры участник делится карточкой и получает ответ команды. Раз в неделю куратор выносит два бытовых вопроса на голосование и публикует результат. При обновлении инструкции автор видит свой вклад в журнале версий и пересылает его.</p><p><strong>Сигналы.</strong> Фраза «На следующий — готов» в чате. Стрелка ↗ в углу карточки. Подпись «Собрано командой» с разрешённым названием команды.</p></details>
+<details><summary>Форматы и три регулярные рубрики</summary><p><strong>Форматы по каналам.</strong> В Telegram — карточка из трёх строк и сообщение «Следующий сбор…». В VK — фотошаблон «Сумка до/после» и пост «Один вопрос». На маркетплейсе — проверенная карточка ответа. В клубе и на упаковке — сохраняемая QR-карточка.</p><p><strong>Рубрики.</strong> «После игры» — одна подсказка команды. «Что было непонятно» — один вопрос к упаковке. «Сменили по вашему совету» — старая формулировка, новая формулировка и автор идеи.</p></details>
+</div></section>
+<section class="section" id="ritual"><div class="wrap">
+<p class="eyebrow">Платформенность и ритуалы · Co-creation</p><h2>После игры — один полезный ход.</h2>
+<p class="lead">Капитан отправляет карточку после последнего свистка. Участник меняет последнюю строку под свой следующий сбор и пересылает её. Куратор раз в неделю собирает вопросы, по которым бренд может упростить карточку, инструкцию или упаковку.</p>
+<div class="path" aria-label="Цикл соавторства"><div><strong>Первая покупка</strong>QR открывает подсказку</div><div><strong>Командный чат</strong>Участники меняют и пересылают карточку</div><div><strong>Отбор</strong>Куратор видит повторяющиеся вопросы</div><div><strong>Обновление</strong>Проверенное решение появляется в новой версии</div></div>
+<div class="table-outer" tabindex="0" role="region" aria-label="Ритуалы покупателей"><table><thead><tr><th scope="col">Момент</th><th scope="col">Ритуал и канал</th><th scope="col">Как аудитория влияет</th><th scope="col">Артефакт</th></tr></thead><tbody>
+<tr><th scope="row">Матч закончился</th><td>«После игры» в чате. Подставить время следующего сбора и переслать.</td><td>Команда приспосабливает карточку к своему расписанию и выбирает, какая версия остаётся в закрепе.</td><td>Карточка команды</td></tr>
+<tr><th scope="row">Первое использование</th><td>«Что было непонятно?» по QR. Отметить один проблемный элемент инструкции.</td><td>Повторяющиеся вопросы становятся заданиями для редактора и дизайнера упаковки.</td><td>Очередь правок с причинами</td></tr>
+<tr><th scope="row">Конец недели</th><td>«Ваша версия» в Telegram или VK. Выбрать формулировку в коротком тесте.</td><td>Команда бренда проверяет, по какой версии люди чаще находят нужную информацию и верно её понимают.</td><td>Новая редакция и запись в журнале изменений</td></tr>
+<tr><th scope="row">Новый сезон</th><td>«Свой следующий» в клубе. Прислать слоган или сценарий со своей подписью.</td><td>Из работ с согласиями куратор выбирает основу сезонного шаблона и предлагает автору совместную публикацию.</td><td>Подписанный соавторский шаблон</td></tr>
+</tbody></table></div>
+<div class="grid two">
+<article class="card selected"><h3>Как опыт покупателя меняет упаковку</h3><p><strong>Модельный пример.</strong> Игрок пишет по QR: «Первым делом ищу строку для моей загрузки и теряюсь». Куратор группирует похожие ответы. Дизайнер готовит две версии таблицы с одинаковыми утверждёнными значениями, но разным порядком чтения.</p><p>Если в тесте люди чаще правильно находят нужную строку, технолог и владелец продукта утверждают новый макет. Куратор публикует обе версии, объясняет изменение и указывает автора с его согласия.</p></article>
+<article class="card"><h3>Путь расширения</h3><p><strong>Микрокультура.</strong> Два клуба, один ритуал, серия карточек после игры.</p><p><strong>Бренд.</strong> Вопросы команд попадают в QR-раздел и на карточку товара. Язык аудитории появляется на упаковке после проверки.</p><p><strong>Масштаб.</strong> Другие сообщества получают шаблон для собственных сценариев — зал, выезд, выходные. За каждым обновлением остаётся история авторства.</p></article>
+</div>
+</div></section>
+
+<section class="section inverse" id="demo"><div class="wrap">
+<p class="eyebrow">Прототип карточки</p><h2>Что у тебя на следующий?</h2>
+<p class="lead">Выберите повод, скопируйте карточку и добавьте в чате время следующего сбора или свою финальную строку.</p>
+<div class="demo"><div><label for="scenario">Ситуация</label><select id="scenario"><option value="match">После футбола</option><option value="gym">После зала</option><option value="trip">После выезда</option></select><p class="note">Карточка работает прямо в HTML. Её можно перенести в командный чат.</p></div>
+<div class="demo-card"><h3 id="share-title">После футбола ↗</h3><p id="share-body">Достань форму из сумки.
+Перед стиркой сверь ярлыки вещей и инструкцию на упаковке.
+Следующий сбор — _____.</p><button class="button" type="button" id="copy">Скопировать карточку</button><div class="feedback" id="feedback" role="status"></div></div></div>
+</div></section>
+
+<section class="section tint" id="kit"><div class="wrap">
+<p class="eyebrow">Персона и конструктор · Brand Module Kit</p><h2>Язык, который команда может взять себе.</h2>
+<div class="grid">
+<article class="card selected"><h3>Капитан следующего сбора</h3><p>Выбранная роль. Узнаваемый голос товарища по команде. Говорит коротко, спокойно и по делу. В изображениях — обычный участник команды с открытой спортивной сумкой у скамейки.</p></article>
+<article class="card"><h3>Сосед, у которого всё по полкам</h3><p>Помогает новичку с бытовыми вопросами. Подходит для серии инструкций на маркетплейсе.</p></article>
+<article class="card"><h3>Тихий тренер привычек</h3><p>Подсказывает один шаг за раз. Подходит для повторяемых ритуалов и коротких роликов.</p></article>
+</div>
+<div class="grid two">
+<article class="card"><h3>Имя, слоган и манифест</h3><p><strong>НА СЛЕДУЮЩИЙ</strong> · кратко «Следующий». Альтернативы для теста: «Свой порядок» · «Порядок» и «После игры» · «После».</p><p><strong>Слоган.</strong> Постирал. Готов к следующему.</p><p><strong>Манифест.</strong> У каждого есть следующее дело. Своя форма, своя рубашка, своя стирка. Мы собираем простые способы справиться с ней и передаём дальше то, что пригодилось.</p></article>
+<article class="card"><h3>Цвет, знак и упаковка</h3><div class="palette" aria-label="Цвета бренда"><span class="swatch green">Лайм #D4FC71</span><span class="swatch black">Тёмная хвоя #172520</span><span class="swatch milk">Тёплый белый #F6F5EE</span></div><p>Фирменный блок собирается из двухстрочного имени, стрелки ↗ и названия категории. На упаковке — крупное «Стиральный порошок» и понятная иерархия; в карточках стрелка маркирует следующий шаг. Фото — бытовые сцены с вещами, сумкой и скамейкой, снятые при естественном свете.</p></article>
+</div>
+<div class="table-outer" tabindex="0" role="region" aria-label="Набор модулей бренда"><table><thead><tr><th scope="col">Модуль</th><th scope="col">Готовый набор</th><th scope="col">Что можно менять и где использовать</th></tr></thead><tbody>
+<tr><th scope="row">Иконки</th><td>Сумка, футболка, ярлык, мерная ёмкость, стрелка.</td><td>Менять композицию и подписи в карточках. Значки на этикетке утверждает владелец продукта.</td></tr>
+<tr><th scope="row">Пять шаблонов</th><td>«После игры», «После зала», «После выезда», «Один вопрос к пачке», «Что изменили».</td><td>Подставлять ситуацию, время, фото и имя команды. Использовать в Telegram, VK и QR-разделе.</td></tr>
+<tr><th scope="row">Стикеры</th><td>«Из сумки», «Ярлык проверен», «Вещи разобраны», «Сушится», «Готов к следующему», «Наш вариант».</td><td>Комбинировать в переписке и историях. Имена и фото добавлять с согласия.</td></tr>
+<tr><th scope="row">Бейджи</th><td>«Автор карточки», «Командный редактор», «Помог обновить инструкцию».</td><td>Менять имя и подпись в карточке. Статус выдаёт куратор по факту вклада.</td></tr>
+<tr><th scope="row">Звук и жест</th><td>Двухтактный звук застёжки сумки и щелчка дверцы. Жест для видео — показать пальцами направление стрелки ↗.</td><td>Добавлять в любительские ролики «После игры». Фирменный звук выпускается с ясными условиями использования.</td></tr>
+</tbody></table></div>
+<p class="note"><strong>Кодекс голоса.</strong> Один бытовой шаг на сообщение. Шутим над знакомой ситуацией. Для покупательской коммуникации называем предмет, действие и следующий шаг.</p>
+<p class="quote">«Игра закончилась. Следующий сбор в четверг. Разбери сумку сегодня».</p>
+</div></section>
+
+<section class="section" id="rules"><div class="wrap">
+<p class="eyebrow">Протокол открытости и управление</p><h2>У покупателей есть право голоса и видимый результат.</h2>
+<div class="grid">
+<article class="card"><h3>Свободный ремикс</h3><p>После публикации условий участия можно пересылать открытые карточки, менять сценарий и финальную строку, добавлять свои фотографии с разрешения участников и использовать открытые стикеры в командном чате.</p></article>
+<article class="card"><h3>Согласование с куратором</h3><p>Совместные публичные публикации бренда, использование названия клуба, коммерческое применение знака и перенос пользовательской идеи на упаковку. Перед выпуском согласуем авторство, формат и условия использования.</p></article>
+<article class="card"><h3>Границы ремикса</h3><p>Запрещены имитация официальной упаковки, подмена инструкции, советы о смешивании средств, неподтверждённые обещания, травля и публикация чужих данных без согласия.</p></article>
+</div>
+<div class="table-outer" tabindex="0" role="region" aria-label="Модель управления сообществом"><table><thead><tr><th scope="col">Роль</th><th scope="col">Ответственность и решение</th><th scope="col">Признание и обратная связь</th></tr></thead><tbody>
+<tr><th scope="row">Владелец продукта и технолог</th><td>Утверждают свойства, маркировку, инструкции и изменения упаковки.</td><td>Объясняют решения по пользовательским предложениям в журнале изменений.</td></tr>
+<tr><th scope="row">Куратор бренда</th><td>Ведёт очередь идей, удаляет опасные или нарушающие приватность материалы, проверяет права и выпускает проверенные карточки.</td><td>Даёт авторам статус заявки и указывает вклад с их согласия.</td></tr>
+<tr><th scope="row">Авторы</th><td>Делятся сценариями, ремиксят открытые карточки и тестируют понятность новой подачи.</td><td>Одна принятая карточка — подпись автора. Вклад в правку инструкции — отметка в журнале изменений.</td></tr>
+<tr><th scope="row">Капитаны и клубы</th><td>Проводят ритуал в своей команде и собирают повторяющиеся вопросы.</td><td>За регулярную фасилитацию — статус командного редактора и доступ к предварительным версиям.</td></tr>
+</tbody></table></div>
+<p class="note">Для пилота готовим краткие условия открытого ремикса и отдельное согласие на публичное использование материалов. Автор может выбрать имя или псевдоним. Для коммерческой упаковки условия фиксируются с автором отдельно. Признание получают за вклад, включая критические замечания.</p>
+</div></section>
+
+<section class="section tint" id="calendar"><div class="wrap">
+<p class="eyebrow">Временность · Temporal Playbook</p><h2>Повод меняется вместе с сезоном.</h2>
+<p class="lead">Стабильны имя, знак, роль помощника, правила авторства и проверка продуктовых обещаний. Меняются поводы для карточек, фотографии, партнёры и авторские выпуски.</p>
+<div class="table-outer" tabindex="0" role="region" aria-label="Сезонный цикл"><table><thead><tr><th scope="col">Сезон</th><th scope="col">Роль бренда</th><th scope="col">Событие и визуальный акцент</th><th scope="col">Ритуал</th></tr></thead><tbody>
+<tr><th scope="row">Весна</th><td>Капитан</td><td>Первый матч на улице, зелёное поле</td><td>Команда составляет первую карточку сбора.</td></tr>
+<tr><th scope="row">Лето</th><td>Организатор выезда</td><td>Выездной турнир, сумка у багажника</td><td>Игроки добавляют свои строки в «После выезда».</td></tr>
+<tr><th scope="row">Осень</th><td>Товарищ по команде</td><td>Первый дождливый матч, мокрая скамейка</td><td>Клуб выбирает новую бытовую подсказку недели.</td></tr>
+<tr><th scope="row">Зима</th><td>Хозяин раздевалки</td><td>Переход в зал, свет раздевалки</td><td>Новички предлагают вопросы к упаковке, куратор выпускает ответы.</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="section" id="launch"><div class="wrap">
+<p class="eyebrow">Стартовый план · Launch &amp; Test</p><h2>Четыре недели в двух командах.</h2>
+<p class="lead">Цель пилота — выяснить, выбирают ли порошок по этому обещанию и становится ли карточка привычным сообщением после игры. Числа ниже — рабочие пороги для решения о следующем этапе.</p>
+<div class="table-outer" tabindex="0" role="region" aria-label="Четырёхнедельный план пилота"><table><thead><tr><th scope="col">Неделя</th><th scope="col">Действие</th><th scope="col">Критерий для решения</th></tr></thead><tbody>
+<tr><th scope="row">1 · Смысл и упаковка</th><td>12 интервью в двух командах. Показать два макета в меняющемся порядке: «Готов к следующему» и альтернативу «Свой порядок». Спросить, что это за средство, кому и для чего оно нужно.</td><td>≥9 из 12 без подсказки называют категорию и сценарий. ≥7 из 12 выбирают основную подачу при равной условной цене. Зафиксировать причины.</td></tr>
+<tr><th scope="row">2 · Первый ритуал</th><td>Два капитана отправляют карточку после игры. Подключить 30 добровольцев и считать пересылки по метке ссылки или подтверждённому действию.</td><td>≥12 из 30 открыли карточку, ≥6 из 30 создали свою версию или переслали её. Отдельно фиксировать действие, которое инициировал капитан.</td></tr>
+<tr><th scope="row">3 · Повтор и вклад</th><td>Чаты получают шаблон и короткий QR-опрос. Куратор собирает формулировки и реальные трудности. Проверить две версии подачи наиболее частого вопроса.</td><td>≥50% активных на второй неделе повторили действие без личного напоминания, включая минимум трёх участников. ≥3 предложения от разных авторов, ≥1 принято в работу.</td></tr>
+<tr><th scope="row">4 · Продукт и спрос</th><td>Проверить обновление инструкции на 15 людях, меняя порядок предъявления версий. При наличии готового продукта с согласованной маркировкой собрать отзывы после стирки и показать цену. До выпуска — тест намерения купить на макете.</td><td>≥12 из 15 верно находят нужную информацию в обновлённом макете, результат лучше исходного. С готовым товаром — ≥6 из 15 покупают или оформляют заказ по заявленной цене. Намерение и покупку считать отдельно.</td></tr>
+</tbody></table></div>
+<div class="grid two">
+<article class="card"><h3>Что считаем успехом</h3><p>Главный поведенческий показатель — повторное самостоятельное использование карточки после игры. Главный продуктовый — покупка по заявленной цене. Дополнительно ведём долю полезных предложений, число принятых правок и причины отказа от покупки. Для повторной покупки нужна отдельная проверка, когда у участников закончится первая упаковка.</p></article>
+<article class="card"><h3>Решение по завершении</h3><p>При выполнении порогов по пониманию, ритуалу и покупке расширяем пилот на новые клубы. Если пилот шёл на макетах, сначала проверяем покупку на готовом продукте. Если карточки живут, а покупок мало, проверяем свойства, цену и подачу на полке. Если покупают, а карточки исчезают после первого матча, пробуем другой ритуал с уже готовым шаблоном.</p></article>
+</div>
+<p class="note"><strong>Статус концепции.</strong> Минск, аудитория, каналы, ценовой сегмент и пороги выбраны для пилота. Название рабочее. Перед тиражом проверяются доступность названия, формула и маркировка, а также условия партнёрств и участия.</p>
+</div></section>
+</main>
+<footer class="footer"><div class="wrap">Методическая основа — <i>SoCode_Dissolved_Branding_Template_Draft</i>, <i>Dissolved branding prompts</i> и презентационный пример <i>Dissolved_Branding_test</i>.<br><a href="#top">В начало ↑</a></div></footer>
+<script>
+const cards = {
+  match: ['После футбола ↗', 'Достань форму из сумки.\nПеред стиркой сверь ярлыки вещей и инструкцию на упаковке.\nСледующий сбор — _____.'],
+  gym: ['После зала ↗', 'Разбери спортивную сумку.\nОтложи вещи в стирку и сверь их ярлыки с инструкцией на упаковке.\nСледующая тренировка — _____.'],
+  trip: ['После выезда ↗', 'Разбери вещи из поездки.\nРазложи их по требованиям на ярлыках и сверь инструкцию на упаковке.\nСледующий выезд — _____.']
+};
+const scenario = document.getElementById('scenario');
+const shareTitle = document.getElementById('share-title');
+const shareBody = document.getElementById('share-body');
+const feedback = document.getElementById('feedback');
+scenario.addEventListener('change', () => {
+  const [title, body] = cards[scenario.value];
+  shareTitle.textContent = title;
+  shareBody.textContent = body;
+  feedback.textContent = '';
+});
+document.getElementById('copy').addEventListener('click', async () => {
+  const text = shareTitle.textContent + '\n' + shareBody.textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    feedback.textContent = 'Карточка скопирована.';
+  } catch {
+    const range = document.createRange();
+    range.setStartBefore(shareTitle);
+    range.setEndAfter(shareBody);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    feedback.textContent = 'Текст выделен. Скопируйте его из выделения.';
+  }
+});
+</script>
