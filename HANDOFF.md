@@ -76,7 +76,7 @@ scripts/check-lead.mjs          20 тестов заявок
 scripts/check-studio.mjs        29 тестов студии: статьи и кейсы
 scripts/check-import.mjs        12 тестов импорта статьи
 scripts/check-audit.mjs         49 тестов /demo
-scripts/check-crm.mjs           62 теста CRM: напоминания, CSV, события, срок хранения, пагинация, аудиты
+scripts/check-crm.mjs           63 теста CRM: напоминания, CSV, события, срок хранения, пагинация, аудиты, документы
 migrations/*.sql                схема D1: leads (+audit_job), deals (+reminded_at), activities,
                                 clients/workspaces/workspace_stages (0004), audit_runs (0005, 0006 backfill)
 scripts/check-links.py          ссылки, формы, SEO, дубли id, контракт клиент↔сервер
@@ -194,7 +194,7 @@ CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=9c43f65513791f4aaf18522bf44c7d28 
 | Студия | `node scripts/check-studio.mjs` | 29: пароль, сессия, Origin, коммиты, отчёт, кейсы |
 | Импорт статьи | `node scripts/check-import.mjs` | 12: front matter, «паспорт», эвристики, slug, предупреждения |
 | `/demo` | `node scripts/check-audit.mjs` | 49: URL/телефон, лимиты устройства и IP, квота события, конкуренты (до 2, дубли/свой сайт), маппинг состояний StoryAudit, авто-публикация (вкл/выкл/отказ), архив отчёта, HTML-файл в Telegram, деградация при сбоях |
-| CRM | `node scripts/check-crm.mjs` | 62: схема на настоящем SQLite, напоминания (дедуп, сбой Telegram, сброс отметки) (`node:sqlite`), дедуп по `report_token`, поиск/фильтры, сделки, активность стадий, каскад при удалении, 401/403/503/404 API |
+| CRM | `node scripts/check-crm.mjs` | 63: схема на настоящем SQLite, напоминания, дедуп по `report_token`, поиск/фильтры, сделки, активность стадий, каскад при удалении, 401/403/503/404 API, документы кейса |
 | /healthz | `node scripts/check-health.mjs` | 5: без D1 — 200/skipped, живая D1 — 200/ok, сбой D1 — 503/error, файлы google*/yandex*.html — 200 без 307, обычные .html не затронуты |
 | SEO сборки | `python scripts/seo_audit.py` | 7 индексируемых: sitemap ↔ noindex, canonical/OG/Twitter, title/description (с проверкой обрыва), H1, JSON-LD (Service/FAQ/Breadcrumb/Organization), RSS, OG-файлы, заглушки |
 | Статика и SEO | `python scripts/check-links.py` | 200+ ссылок, редиректы, формы, canonical/OG, sitemap ↔ noindex, дубли id |
@@ -360,11 +360,19 @@ python scripts/make-qr.py --ev spb-2026 --caption "Narrative Audit · демо"
 | Супервизор зависает после первого тика | `... \| Out-File` ждёт всех наследников, а cloudflared живёт вечно | выводить в файл через `*>>`, а не конвейером |
 | Файл верификации поисковика отдавал 307 | Workers Assets редиректит `*.html` → чистый URL | маршрут в `worker.js` для `google*/yandex*.html` отдаёт содержимое с 200 без `Location` |
 
+## 11.5 Внутренние документы кейса (2026-12-09)
+
+- `client_documents` (D1): `workspace_id`, `kind`, `title`, `html`, `sha256`, `created_at`; уникальность `(workspace_id, sha256)`.
+- Bridge: `GET/POST /api/bridge/workspaces/:id/documents` (BRIDGE_TOKEN), идемпотентно по sha.
+- CRM: `GET /api/crm/workspaces/:id/documents`, `GET /api/crm/documents/:id` — HTML только под сессией, `noindex`, `CSP sandbox`, без скриптов.
+- Карточка клиента: блок «Документы» (R02 и будущие отчёты); клиенту не показывается.
+- Наполнение: `dissolved_brand/scripts/sync-cases.py` пушит `research_reports` из Builder.
+
 ## 12. CRM — /crm на D1
 
 Пароль один: `/crm` закрыт той же cookie `nia_studio` (`SESSION_SECRET`, `ADMIN_PASSWORD_HASH`). Отдельных ролей нет — решено владельцем.
 
-**Фазы 1–3 включены и проверены на проде.** Код: `lib/crm.js`, `public/crm/`, `migrations/`, `scripts/check-crm.mjs` (62 теста).
+**Фазы 1–3 включены и проверены на проде.** Код: `lib/crm.js`, `public/crm/`, `migrations/`, `scripts/check-crm.mjs` (63 теста).
 
 ### Включено (2026-11-27)
 
@@ -372,7 +380,7 @@ python scripts/make-qr.py --ev spb-2026 --caption "Narrative Audit · демо"
 |---|---|
 | D1 | `nia-crm`, id `8b00676a-4065-477c-a031-02bfebbbc7bf`, регион EEUR |
 | Биндинг | `DB` в `wrangler.jsonc` |
-| Миграции | `0001_init.sql` (лиды/сделки/активности), `0002_reminders.sql` (`reminded_at`), `0003_lead_audit.sql` (`audit_job`), `0004_workspaces.sql` (clients/workspaces/workspace_stages), `0005_audit_runs.sql` (реестр аудитов), `0006_backfill_audit_runs.sql` (старые отчёты в реестр); применены через `wrangler d1 migrations apply nia-crm --remote` (0005 — применить) |
+| Миграции | `0001_init.sql` … `0006_backfill_audit_runs.sql`, `0007_client_documents.sql` (внутренние документы кейса, R02); применены через `wrangler d1 migrations apply nia-crm --remote` |
 | Напоминания | cron `*/15 * * * *` в `wrangler.jsonc` → `scheduled` в `worker.js` |
 | Срок хранения | `CRM_RETENTION_DAYS=180`; обезличивание лидов и чистка заметок — в `scheduled` раз в сутки в 03:00 UTC |
 | Токен CI | `CLOUDFLARE_API_TOKEN` в Secrets, права включают deploy с D1 |
