@@ -927,6 +927,28 @@ async function main() {
     assert(again.client.id === first.client.id, "client задублирован");
   });
 
+  await check("служебный лид builder скрыт из лидов, статистики и CSV", async () => {
+    const { db } = freshDb();
+    const env = { ...ENV, DB: db };
+    await createWorkspaceFromBuilder(env, {
+      builder_client_id: "builder-hidden-1",
+      display_name: "Скрытый бренд",
+      profile: "program",
+    });
+
+    const visible = await listLeads(env, {});
+    assert(visible.total === 0, `builder-лид попал в список: ${visible.total}`);
+    const explicit = await listLeads(env, { source: "builder" });
+    assert(explicit.total === 1, `фильтр source=builder не работает: ${explicit.total}`);
+
+    const summary = await stats(env);
+    assert(summary.totals.leads === 0, `builder попал в totals: ${summary.totals.leads}`);
+    assert(!summary.sources.some((row) => row.source === "builder"), "builder попал в sources");
+
+    const csv = await exportLeadsCsv(env, {});
+    assert(!csv.includes("Скрытый бренд"), "builder попал в CSV");
+  });
+
   await check("bridge documents: сохранение, список, HTML под сессией", async () => {
     const { db } = freshDb();
     const leadId = await recordLead({ DB: db }, DEMO_LEAD);

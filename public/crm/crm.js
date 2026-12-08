@@ -2,7 +2,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const STAGES = ["new", "contacted", "qualified", "proposal", "won", "lost", "paused"];
-  const SOURCE_LABEL = { demo: "demo · стенд", audit_form: "форма сайта", manual: "вручную" };
+  const SOURCE_LABEL = { demo: "demo · стенд", audit_form: "форма сайта", manual: "вручную", builder: "служебный · Builder" };
 
   const PAGE_SIZE = 50;
   const state = {

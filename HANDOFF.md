@@ -76,7 +76,7 @@ scripts/check-lead.mjs          20 тестов заявок
 scripts/check-studio.mjs        29 тестов студии: статьи и кейсы
 scripts/check-import.mjs        12 тестов импорта статьи
 scripts/check-audit.mjs         49 тестов /demo
-scripts/check-crm.mjs           64 теста CRM: напоминания, CSV, события, срок хранения, пагинация, аудиты, документы, from-builder
+scripts/check-crm.mjs           65 тестов CRM: напоминания, CSV, события, срок хранения, пагинация, аудиты, документы, from-builder, скрытие builder
 migrations/*.sql                схема D1: leads (+audit_job), deals (+reminded_at), activities,
                                 clients/workspaces/workspace_stages (0004), audit_runs (0005, 0006 backfill)
 scripts/check-links.py          ссылки, формы, SEO, дубли id, контракт клиент↔сервер
@@ -194,7 +194,7 @@ CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=9c43f65513791f4aaf18522bf44c7d28 
 | Студия | `node scripts/check-studio.mjs` | 29: пароль, сессия, Origin, коммиты, отчёт, кейсы |
 | Импорт статьи | `node scripts/check-import.mjs` | 12: front matter, «паспорт», эвристики, slug, предупреждения |
 | `/demo` | `node scripts/check-audit.mjs` | 49: URL/телефон, лимиты устройства и IP, квота события, конкуренты (до 2, дубли/свой сайт), маппинг состояний StoryAudit, авто-публикация (вкл/выкл/отказ), архив отчёта, HTML-файл в Telegram, деградация при сбоях |
-| CRM | `node scripts/check-crm.mjs` | 64: схема на настоящем SQLite, напоминания, дедуп по `report_token`, поиск/фильтры, сделки, активность стадий, каскад при удалении, 401/403/503/404 API, документы, from-builder |
+| CRM | `node scripts/check-crm.mjs` | 65: схема на настоящем SQLite, напоминания, дедуп по `report_token`, поиск/фильтры, сделки, активность стадий, каскад при удалении, 401/403/503/404 API, документы, from-builder, скрытие builder |
 | /healthz | `node scripts/check-health.mjs` | 5: без D1 — 200/skipped, живая D1 — 200/ok, сбой D1 — 503/error, файлы google*/yandex*.html — 200 без 307, обычные .html не затронуты |
 | SEO сборки | `python scripts/seo_audit.py` | 7 индексируемых: sitemap ↔ noindex, canonical/OG/Twitter, title/description (с проверкой обрыва), H1, JSON-LD (Service/FAQ/Breadcrumb/Organization), RSS, OG-файлы, заглушки |
 | Статика и SEO | `python scripts/check-links.py` | 200+ ссылок, редиректы, формы, canonical/OG, sitemap ↔ noindex, дубли id |
@@ -369,12 +369,13 @@ python scripts/make-qr.py --ev spb-2026 --caption "Narrative Audit · демо"
 - Наполнение: `dissolved_brand/scripts/sync-cases.py` пушит `research_reports` из Builder.
 - **From-builder:** `POST /api/bridge/workspaces/from-builder` создаёт клиента, технический лид (`source=builder`, `status=won`) и workspace по `builder_client_id`; идемпотентно. Так клиент, заведённый в Builder, сразу виден в CRM.
 - **Раздел «Клиенты»** в `/crm`: переключатель Лиды/Клиенты, список `/api/crm/clients`, карточка клиента с кейсом и документами; deeplink `?client=<id>`.
+- **Служебный лид `source=builder`** скрыт из списка лидов по умолчанию, статистики и CSV; виден только фильтром `source=builder`.
 
 ## 12. CRM — /crm на D1
 
 Пароль один: `/crm` закрыт той же cookie `nia_studio` (`SESSION_SECRET`, `ADMIN_PASSWORD_HASH`). Отдельных ролей нет — решено владельцем.
 
-**Фазы 1–3 включены и проверены на проде.** Код: `lib/crm.js`, `public/crm/`, `migrations/`, `scripts/check-crm.mjs` (64 теста).
+**Фазы 1–3 включены и проверены на проде.** Код: `lib/crm.js`, `public/crm/`, `migrations/`, `scripts/check-crm.mjs` (65 тестов).
 
 ### Включено (2026-11-27)
 
