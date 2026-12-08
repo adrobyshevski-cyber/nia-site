@@ -115,3 +115,7 @@ td .sub{display:block;color:var(--muted);font-size:12px}
 .case-docs a{color:var(--lilac);text-decoration:none}
 .case-docs a:hover{text-decoration:underline}
 .case-docs .sub{color:var(--muted);font-size:11px;margin-left:6px}
+
+.modes{display:flex;gap:4px;padding:3px;background:#0c0c16;border:1px solid var(--line);border-radius:999px}
+.modes .btn{background:none;border:0;padding:6px 12px;border-radius:999px}
+.modes .btn.active{background:var(--violet);color:#0d0b16;font-weight:700}

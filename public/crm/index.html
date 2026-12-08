@@ -5,7 +5,7 @@
 <div class="shell" hidden="" id="app">
   <header class="head">
     <span class="mark">NIA</span><span class="where">/ crm</span><span class="state" id="state"></span><span class="spacer"></span>
-    <button class="btn small" id="new-lead" type="button">+ Лид</button>
+    <div class="modes"><button class="btn small active" id="mode-leads" type="button">Лиды</button><button class="btn small" id="mode-clients" type="button">Клиенты</button></div><button class="btn small" id="new-lead" type="button">+ Лид</button>
     <button class="btn small" id="export-leads" title="Выгрузить лиды в CSV (учитывает фильтры)" type="button">⤓ лиды</button>
     <button class="btn small" id="export-deals" title="Выгрузить сделки в CSV" type="button">⤓ сделки</button>
     <button class="btn small" id="remind" title="Отправить напоминания по наступившим шагам в Telegram" type="button">⏰ Напомнить</button>
@@ -42,12 +42,12 @@
         <button aria-label="Закрыть" class="close" id="card-close" type="button">✕</button>
       </div>
       <div class="block"><h3>Контакты</h3><dl class="kv" id="card-contacts"></dl></div>
-      <div class="block">
+      <div class="block" id="block-notes">
         <h3>Заметка оператора</h3>
         <div class="field"><textarea id="card-notes" maxlength="4000" placeholder="Контекст, договорённости, ссылки" rows="3"></textarea></div>
         <button class="btn small" id="card-notes-save" type="button">Сохранить заметку</button>
       </div>
-      <div class="block">
+      <div class="block" id="block-audit">
         <h3>Аудит сайта</h3>
         <div class="field"><input id="audit-url" maxlength="300" placeholder="example.com"/></div>
         <button class="btn small" id="audit-start" type="button">Запустить аудит</button>
@@ -63,11 +63,11 @@
           <ul id="case-doc-list"></ul>
         </div>
       </div>
-      <div class="block">
+      <div class="block" id="block-stage">
         <h3>Стадия лида</h3>
         <select id="card-status"></select>
       </div>
-      <div class="block">
+      <div class="block" id="block-deals">
         <h3>Сделки</h3>
         <div id="deals"></div>
         <form id="deal-form">
@@ -83,7 +83,7 @@
           <button class="btn small" type="submit">Добавить сделку</button>
         </form>
       </div>
-      <div class="block">
+      <div class="block" id="block-acts">
         <h3>Заметки</h3>
         <ul class="acts" id="acts"></ul>
         <form id="note-form" style="margin-top:10px"><div class="field"><textarea id="note-text" placeholder="Что обсудили, о чём договорились" rows="3"></textarea></div><button class="btn small" type="submit">Добавить заметку</button></form>

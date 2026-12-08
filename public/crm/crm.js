@@ -6,6 +6,9 @@
 
   const PAGE_SIZE = 50;
   const state = {
+    mode: "leads",
+    clients: [],
+    clientTotal: 0,
     leads: [],
     total: 0,
     limit: PAGE_SIZE,
@@ -138,32 +141,134 @@
     }
   }
 
+  const isClients = () => state.mode === "clients";
+  const modeTotal = () => (isClients() ? state.clientTotal : state.total);
+  const modeLength = () => (isClients() ? state.clients.length : state.leads.length);
+
   function renderPager() {
     const pager = $("pager");
-    const pages = Math.max(1, Math.ceil(state.total / state.limit));
+    const total = modeTotal();
+    const pages = Math.max(1, Math.ceil(total / state.limit));
     const page = Math.floor(state.offset / state.limit) + 1;
-    const from = state.total === 0 ? 0 : state.offset + 1;
-    const to = Math.min(state.offset + state.leads.length, state.total);
+    const from = total === 0 ? 0 : state.offset + 1;
+    const to = Math.min(state.offset + modeLength(), total);
 
-    pager.hidden = state.total <= state.limit;
+    pager.hidden = total <= state.limit;
     $("prev").disabled = state.offset === 0;
     $("next").disabled = page >= pages;
-    $("pager-info").textContent = `${from}–${to} из ${state.total} · стр. ${page} / ${pages}`;
+    $("pager-info").textContent = `${from}–${to} из ${total} · стр. ${page} / ${pages}`;
+  }
+
+  async function loadClients() {
+    const params = new URLSearchParams();
+    if (state.query.q) params.set("q", state.query.q);
+    params.set("limit", String(state.limit));
+    params.set("offset", String(state.offset));
+    const data = await api(`/api/crm/clients?${params}`);
+    state.clients = data.items || [];
+    state.clientTotal = data.total || 0;
+    if (!state.clients.length && state.offset > 0 && state.clientTotal > 0) {
+      state.offset = Math.max(0, (Math.ceil(state.clientTotal / state.limit) - 1) * state.limit);
+      return loadClients();
+    }
+    renderClientRows();
+    renderPager();
+  }
+
+  function renderClientRows() {
+    const rows = $("rows");
+    rows.innerHTML = state.clients
+      .map(
+        (item) => `<tr class="row ${item.id === state.currentId ? "active" : ""}" data-client="${escape(item.id)}">
+          <td class="mono">${fmt(item.created_at)}</td>
+          <td>${escape(item.name || "без имени")}${item.email ? `<span class="sub">${escape(item.email)}</span>` : ""}${item.site ? `<span class="sub">${escape(item.site)}</span>` : ""}</td>
+          <td><span class="badge">клиент</span>${item.builder_client_id ? `<span class="sub">Builder ${escape(item.builder_client_id.slice(0, 8))}</span>` : ""}</td>
+          <td>${pill(item.workspace_status || item.status)}${item.workspace_id ? `<span class="sub">кейс ${escape(item.workspace_id.slice(0, 8))}</span>` : ""}</td>
+          <td class="muted">${item.workspace_count ?? 0} кейс(ов)</td>
+        </tr>`,
+      )
+      .join("");
+    $("empty").hidden = state.clients.length > 0;
+    for (const row of rows.querySelectorAll("tr.row")) {
+      row.addEventListener("click", () => openClient(row.dataset.client));
+    }
+  }
+
+  async function loadCurrent() {
+    return isClients() ? loadClients() : loadLeads();
+  }
+
+  function setClientMode(enabled) {
+    $("card").classList.toggle("client-mode", enabled);
+    for (const id of ["block-notes", "block-audit", "block-stage", "block-deals", "block-acts"]) {
+      const block = $(id);
+      if (block) block.hidden = enabled;
+    }
+    if (enabled) stopAuditPolling();
+  }
+
+  function syncModeUI() {
+    $("mode-leads").classList.toggle("active", !isClients());
+    $("mode-clients").classList.toggle("active", isClients());
+    $("status").hidden = isClients();
+    $("source").hidden = isClients();
+    $("new-lead").hidden = isClients();
+    $("card").hidden = true;
+    state.currentId = "";
+    state.offset = 0;
+    setClientMode(false);
+  }
+
+  async function openClient(id) {
+    const offset = state.offset;
+    state.mode = "clients";
+    syncModeUI();
+    state.offset = offset;
+    state.currentId = id;
+    renderClientRows();
+    const cardUrl = new URL(location.href);
+    cardUrl.searchParams.delete("lead");
+    cardUrl.searchParams.set("client", id);
+    history.replaceState(null, "", cardUrl);
+    try {
+      const data = await api(`/api/crm/clients/${encodeURIComponent(id)}`);
+      const c = data.client;
+      const lead = {
+        id: c.id,
+        source: "client",
+        name: c.name,
+        email: c.email,
+        phone: c.phone,
+        site: c.site,
+        event: null,
+        report_token: null,
+        status: c.status,
+        consent_at: c.consent_at,
+        notes: "",
+        created_at: c.created_at,
+      };
+      renderCard({ lead, deals: [], activities: [], client: c, workspaces: data.workspaces });
+      setClientMode(true);
+    } catch (error) {
+      say(error.message, "err");
+    }
   }
 
   $("prev").addEventListener("click", () => {
     state.offset = Math.max(0, state.offset - state.limit);
-    loadLeads().catch((error) => say(error.message, "err"));
+    loadCurrent().catch((error) => say(error.message, "err"));
   });
 
   $("next").addEventListener("click", () => {
     state.offset += state.limit;
-    loadLeads().catch((error) => say(error.message, "err"));
+    loadCurrent().catch((error) => say(error.message, "err"));
   });
 
   // ---------- карточка ----------
   async function openLead(id) {
+    state.mode = "leads";
     state.currentId = id;
+    setClientMode(false);
     renderRows();
     // deeplink: /crm/?lead=<id> — по такой ссылке приходит напоминание из Telegram
     const cardUrl = new URL(location.href);
@@ -605,9 +710,14 @@
 
   async function refresh() {
     try {
-      await loadLeads();
+      await loadCurrent();
       await refreshStats();
-      say(`Лидов в выборке: ${state.leads.length} из ${state.total}`, "ok");
+      say(
+        isClients()
+          ? `Клиентов в выборке: ${state.clients.length} из ${state.clientTotal}`
+          : `Лидов в выборке: ${state.leads.length} из ${state.total}`,
+        "ok",
+      );
     } catch (error) {
       if (error instanceof AuthError) return showGate("Сессия истекла — войдите заново.");
       say(error.message, "err");
@@ -617,13 +727,27 @@
   const onFilter = () => {
     clearTimeout(state.timer);
     state.timer = setTimeout(() => {
-      state.query = { q: $("q").value.trim(), status: $("status").value, source: $("source").value };
-      state.offset = 0; // новый фильтр — с первой страницы
+      state.query = {
+        q: $("q").value.trim(),
+        status: isClients() ? "" : $("status").value,
+        source: isClients() ? "" : $("source").value,
+      };
+      state.offset = 0;
       refresh();
     }, 220);
   };
   for (const id of ["q", "status", "source"]) $(id).addEventListener("input", onFilter);
   $("reload").addEventListener("click", refresh);
+  $("mode-leads").addEventListener("click", async () => {
+    state.mode = "leads";
+    syncModeUI();
+    await refresh();
+  });
+  $("mode-clients").addEventListener("click", async () => {
+    state.mode = "clients";
+    syncModeUI();
+    await refresh();
+  });
 
   const downloadCsv = (type) => {
     const params = new URLSearchParams({ type });
@@ -676,8 +800,9 @@
       if (!data.authenticated) return showGate();
       showApp();
       await refresh();
-      const deep = new URLSearchParams(location.search).get("lead");
-      if (deep) await openLead(deep);
+      const params = new URLSearchParams(location.search);
+      if (params.get("client")) await openClient(params.get("client"));
+      else if (params.get("lead")) await openLead(params.get("lead"));
     } catch {
       showGate("Сервер недоступен.");
     }

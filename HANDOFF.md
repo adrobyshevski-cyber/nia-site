@@ -368,6 +368,7 @@ python scripts/make-qr.py --ev spb-2026 --caption "Narrative Audit · демо"
 - Карточка клиента: блок «Документы» (R02 и будущие отчёты); клиенту не показывается.
 - Наполнение: `dissolved_brand/scripts/sync-cases.py` пушит `research_reports` из Builder.
 - **From-builder:** `POST /api/bridge/workspaces/from-builder` создаёт клиента, технический лид (`source=builder`, `status=won`) и workspace по `builder_client_id`; идемпотентно. Так клиент, заведённый в Builder, сразу виден в CRM.
+- **Раздел «Клиенты»** в `/crm`: переключатель Лиды/Клиенты, список `/api/crm/clients`, карточка клиента с кейсом и документами; deeplink `?client=<id>`.
 
 ## 12. CRM — /crm на D1
 
