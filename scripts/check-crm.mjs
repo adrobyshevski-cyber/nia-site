@@ -37,6 +37,7 @@ import { auditsForBridge, listAudits, recordAuditRun } from "../lib/audits.js";
 import {
   applyWorkspaceStages,
   convertLeadToWorkspace,
+  createWorkspaceFromBuilder,
   getLeadWorkspace,
   handleBridge,
   linkWorkspace,
@@ -902,6 +903,28 @@ async function main() {
     assert(card.status === 200, `card: ${card.status}`);
     assert(card.data.workspaces.length === 1, "карточка не видит кейс");
     assert(card.data.workspaces[0].builder_client_id === null, "builder id не должен быть задан");
+  });
+
+  await check("createWorkspaceFromBuilder создаёт карточку и кейс идемпотентно", async () => {
+    const { db } = freshDb();
+    const env = { ...ENV, DB: db };
+    const first = await createWorkspaceFromBuilder(env, {
+      builder_client_id: "builder-1",
+      display_name: "Бытхим",
+      profile: "program",
+    });
+    assert(first.created.client && first.created.workspace, "не созданы client/workspace");
+    assert(first.workspace.builder_client_id === "builder-1", "builder id не записан");
+    assert(first.workspace.status === "active", "workspace должен быть active");
+
+    const again = await createWorkspaceFromBuilder(env, {
+      builder_client_id: "builder-1",
+      display_name: "Бытхим 2",
+      profile: "program",
+    });
+    assert(again.created.workspace === false, "повтор создал workspace");
+    assert(again.workspace.id === first.workspace.id, "workspace задублирован");
+    assert(again.client.id === first.client.id, "client задублирован");
   });
 
   await check("bridge documents: сохранение, список, HTML под сессией", async () => {
