@@ -179,6 +179,7 @@ node scripts/check-lead.mjs                 # 20 сценариев: валид�
 node scripts/check-studio.mjs               # 29 сценариев: front matter, пароль, сессия, Origin, маршруты, кейсы
 node scripts/check-import.mjs               # 12 сценариев импорта статьи из .md/.txt
 python scripts/check-cases.py               # 25 проверок кейсов: метаданные, HTML, тизеры
+node scripts/check-case-parse.mjs          # 12 проверок авторазбора HTML в поля кейса
 python scripts/check-links.py                # ссылки, редиректы, формы, canonical/OG/sitemap, дубли id
 python scripts/seo_audit.py                 # SEO: sitemap, title/description, H1, schema, OG
 git diff --exit-code -- public              # проверка, что результаты сборки закоммичены

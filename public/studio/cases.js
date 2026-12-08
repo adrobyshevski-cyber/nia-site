@@ -118,6 +118,10 @@
     side.append(sideTop, list);
 
     const editor = el("section", "editor");
+    const importNote = el("div", "import-note");
+    importNote.id = "case-import-note";
+    importNote.hidden = true;
+    editor.append(importNote);
     const grid = el("div", "ed-grid");
 
     const sectionSelect = el("select");
@@ -210,9 +214,14 @@
     file.type = "file";
     file.accept = ".html,.htm";
     file.id = "c-file";
-    const fileNote = el("span", "case-file-note", "можно загрузить .html — текст подставится ниже");
+    const autoWrap = el("label", "check");
+    const autoPublish = el("input");
+    autoPublish.type = "checkbox";
+    autoPublish.id = "c-autopublish";
+    autoWrap.append(autoPublish, document.createTextNode("сразу опубликовать"));
+    const fileNote = el("span", "case-file-note", "загрузите .html — поля и тело заполнятся сами");
     fileNote.id = "c-file-note";
-    fileRow.append(file, fileNote);
+    fileRow.append(file, autoWrap, fileNote);
     const body = el("textarea");
     body.id = "c-body";
     body.className = "code";
@@ -222,6 +231,9 @@
     editor.append(bodyField);
 
     const actions = el("div", "actions");
+    const parseAgain = el("button", "btn", "Разобрать HTML");
+    parseAgain.type = "button";
+    parseAgain.id = "c-parse";
     const save = el("button", "btn primary", "Опубликовать");
     save.type = "button";
     save.id = "c-save";
@@ -234,7 +246,7 @@
     view.rel = "noopener";
     const status = el("span", "case-status");
     status.id = "case-status";
-    actions.append(save, remove, view, status);
+    actions.append(parseAgain, save, remove, view, status);
     editor.append(actions);
 
     layout.append(side, editor);
@@ -247,12 +259,18 @@
       const picked = event.target.files && event.target.files[0];
       event.target.value = "";
       if (!picked) return;
-      if (!/\.(html?|HTML?)$/.test(picked.name)) return say("Нужен файл .html", "err");
-      body.value = await picked.text();
+      if (!/\.(html?|HTML?)$/i.test(picked.name)) return say("Нужен файл .html", "err");
+      const raw = await picked.text();
       fileNote.textContent = `${picked.name} · ${Math.round(picked.size / 1024)} КБ`;
-      say("HTML загружен — проверьте поля и опубликуйте");
+      applyParsed(raw, picked.name);
+      if (autoPublish.checked) {
+        const errors = lastParse && lastParse.warnings.filter((item) => item.level === "error");
+        if (errors && errors.length) return;
+        await saveCase(true);
+      }
     });
-    save.addEventListener("click", saveCase);
+    parseAgain.addEventListener("click", () => applyParsed($("c-body").value, $("c-slug").value || "case.html"));
+    save.addEventListener("click", () => saveCase(false));
     remove.addEventListener("click", removeCase);
     title.addEventListener("input", () => {
       if (!current && !slug.value.trim()) slug.value = slugify(title.value);
@@ -416,12 +434,53 @@
     };
   }
 
-  async function saveCase() {
+  let lastParse = null;
+
+  const escapeHtml = (text) =>
+    String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+  function renderParseNote(result, fileName) {
+    const note = $("case-import-note");
+    const labels = { file: "из файла", heuristic: "авто", default: "по умолчанию" };
+    const chips = Object.entries(result.sources)
+      .map(([field, source]) => `<span class="chip ${source === "file" ? "file" : "auto"}">${escapeHtml(field)}: ${labels[source] || source}</span>`)
+      .join("");
+    const errors = result.warnings.filter((item) => item.level === "error");
+    const warns = result.warnings.filter((item) => item.level !== "error");
+    note.innerHTML =
+      '<button class="close" type="button" title="Скрыть">×</button>' +
+      `<h3>Разобрано: ${escapeHtml(fileName)} · ~${result.stats.words} слов · ${Math.round(result.stats.chars / 1024)} КБ</h3>` +
+      `<div>Slug: <code>${escapeHtml(result.meta.slug)}</code>. Поля с пометкой «авто» и «по умолчанию» проверьте перед публикацией.</div>` +
+      (chips ? `<div class="chips">${chips}</div>` : "") +
+      (errors.length ? `<ul class="error">${errors.map((item) => `<li>${escapeHtml(item.text)}</li>`).join("")}</ul>` : "") +
+      (warns.length ? `<ul class="warn">${warns.map((item) => `<li>${escapeHtml(item.text)}</li>`).join("")}</ul>` : "");
+    note.hidden = false;
+    note.querySelector(".close").addEventListener("click", () => {
+      note.hidden = true;
+    });
+  }
+
+  function applyParsed(raw, fileName) {
+    if (!window.NiaCaseParse) return say("Парсер HTML не загрузился", "err");
+    if (!String(raw || "").trim()) return say("Нет HTML для разбора", "err");
+    const result = window.NiaCaseParse.parseCaseHtml(raw, { fileName });
+    lastParse = result;
+    const section = $("c-section").value || "brand";
+    setMeta({ ...result.meta, section });
+    $("c-body").value = result.body;
+    renderParseNote(result, fileName || "HTML");
+    updateView();
+    const errors = result.warnings.filter((item) => item.level === "error");
+    if (errors.length) say("Разобрано, но есть ошибки — см. подсказку сверху", "err");
+    else say("HTML разобран: проверьте поля и нажмите «Опубликовать»", "ok");
+  }
+
+  async function saveCase(skipConfirm = false) {
     const payload = collect();
     if (!payload.meta.title) return say("Заполните заголовок", "err");
     if (!payload.meta.slug) return say("Заполните slug", "err");
     if (!payload.body.trim()) return say("Добавьте HTML страницы", "err");
-    if (!confirm(`Опубликовать кейс «${payload.meta.title}»? Изменения уйдут коммитом и появятся после сборки.`)) return;
+    if (!skipConfirm && !confirm(`Опубликовать кейс «${payload.meta.title}»? Изменения уйдут коммитом и появятся после сборки.`)) return;
 
     say("Публикуем…");
     try {

@@ -71,6 +71,7 @@ scripts/build-insights.py       сборка insights из Markdown + sitemap (�
 scripts/build-cases.py          сборка кейсов: страницы, тизеры в разделах, чистка
 scripts/case_meta.py            реестр разделов и валидация метаданных кейса
 scripts/check-cases.py          25 тестов кейсов: метаданные, безопасность HTML, тизеры
+scripts/check-case-parse.mjs    12 тестов разбора HTML кейса (title, визуал, тизер, тема)
 scripts/check-lead.mjs          20 тестов заявок
 scripts/check-studio.mjs        29 тестов студии: статьи и кейсы
 scripts/check-import.mjs        12 тестов импорта статьи
@@ -197,11 +198,11 @@ CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=9c43f65513791f4aaf18522bf44c7d28 
 | Статика и SEO | `python scripts/check-links.py` | 200+ ссылок, редиректы, формы, canonical/OG, sitemap ↔ noindex, дубли id |
 | Сборка актуальна | CI: `build-insights.py` + `git diff --quiet -- public` | забыл пересобрать → красный пуш |
 
-В CI: lead 20, studio 29, import 12, cases 25, audit 49, crm 62, health 5, seo_audit и check-links; Builder — 383 pytest. Всё гоняется до деплоя. Локальная приёмка: `npx wrangler dev`; проверка на реальном edge с настоящими секретами — `npx wrangler dev --remote`.
+В CI: lead 20, studio 29, import 12, cases 25, case-parse 12, audit 49, crm 62, health 5, seo_audit и check-links; Builder — 383 pytest. Всё гоняется до деплоя. Локальная приёмка: `npx wrangler dev`; проверка на реальном edge с настоящими секретами — `npx wrangler dev --remote`.
 
 ## 8. Админка /studio
 
-`/studio/` — редактор статей и кейсов: вход по паролю, список с черновиками, все поля front matter, Markdown с превью, сохранение черновика, публикация, удаление, переименование slug. Вкладка «Кейсы»: раздел/title/description/тизер/OG-тема и HTML-файл, публикация коммитом в `content/cases/`.
+`/studio/` — редактор статей и кейсов: вход по паролю, список с черновиками, все поля front matter, Markdown с превью, сохранение черновика, публикация, удаление, переименование slug. Вкладка «Кейсы»: загрузка `.html` → `case-parse.js` сам разбирает title, description, визуал и тизер (поля можно править), «сразу опубликовать» опционально; публикация коммитом в `content/cases/`.
 
 ```
 lib/auth.js         пароль, cookie-сессия, лимит попыток
@@ -209,7 +210,8 @@ lib/frontmatter.js  разбор/сборка файла статьи
 lib/case.js         правила кейсов: разделы, темы, валидация метаданных и HTML
 lib/github.js       Contents API: чтение, коммит, удаление (статьи и кейсы)
 lib/studio.js       маршруты /studio/*
-public/studio/      вход и приложение; import.js — импорт .md/.txt, cases.js — вкладка «Кейсы»
+public/studio/      вход и приложение; import.js — импорт .md/.txt, cases.js — вкладка «Кейсы»,
+                    case-parse.js — авторазбор HTML в поля тизера
 ```
 
 Публикация = коммит в `content/articles/<slug>.md` или `content/cases/<slug>.{json,html}`, дальше CI собирает и деплоит. Для кейсов OG-картинка: уникальная `public/og/case-<slug>.png`, если её нет — шаблон `/og/case-<theme>.png`.
@@ -513,7 +515,7 @@ Retention CRM: dry-run показал 0 лидов с ПД старше 180 дн
 | Клиенты/кейсы (P1) | D1 `clients/workspaces/workspace_stages`, convert из лида, bridge `sync-cases.py`, карточка «Кейс» | §12, `docs/SMOKE_P1.md` |
 | Console (локально) | Next :3000, `/crm` read-only, вход тем же паролем через Builder, Stage Studio/прогресс | `dissolved_brand/docs/HANDOFF.md` |
 | Builder/StoryAudit runtime | local-first: автозапуск, watchdog, backup; VPS отложен | `docs/LOCAL_RUNTIME.md` |
-| Тесты | lead 20, studio 29, import 12, cases 25, audit 49, crm 62, health 5, seo_audit, links 0; Builder 383; `next build` зелёный | §7 |
+| Тесты | lead 20, studio 29, import 12, cases 25, case-parse 12, audit 49, crm 62, health 5, seo_audit, links 0; Builder 383; `next build` зелёный | §7 |
 | Дальше | контент-план SEO (расширить /audit/, /brand/, кейсы), VPS при SLA/втором пользователе, Resend, .docx | §13, `docs/SEO.md` |
 
 Секреты: Worker — `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `ADMIN_PASSWORD_HASH`, `SESSION_SECRET`, `GITHUB_TOKEN`, `AUDIT_INTERNAL_TOKEN`, `BRIDGE_TOKEN` (Cloudflare secrets); Builder — `.env` (gitignored) с тем же `BRIDGE_TOKEN` и `ADMIN_PASSWORD_HASH`; StoryAudit — `.env.production`; CI — `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (GitHub Secrets).

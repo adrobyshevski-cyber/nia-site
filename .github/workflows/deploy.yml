@@ -46,6 +46,9 @@ jobs:
       - name: Тесты кейсов (метаданные, HTML, тизеры)
         run: python scripts/check-cases.py
 
+      - name: Тесты разбора HTML кейса
+        run: node scripts/check-case-parse.mjs
+
       - name: Тесты /demo (лимиты, статусы, контакты)
         run: node scripts/check-audit.mjs
 
