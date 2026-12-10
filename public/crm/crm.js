@@ -406,25 +406,74 @@
     }
   }
 
+  const STAGE_LABEL = {
+    0: "00 · Intake",
+    1: "01 · Discovery",
+    2: "02 · Strategy",
+    3: "03 · Ecosystem",
+    4: "04 · Identity",
+    5: "05 · GTM",
+    6: "06 · Brand OS",
+  };
+  const STAGE_STATUS = { approved: "утверждено", draft_ready: "черновик", in_review: "на проверке", needs_input: "нужны данные", generating: "генерация", not_started: "не начато", outdated: "устарело" };
+
+  async function loadCaseStages(workspaceId) {
+    const box = $("case-stages");
+    const list = $("case-stage-list");
+    if (!box || !list) return;
+    box.hidden = true;
+    list.innerHTML = "";
+    if (!workspaceId) return;
+    try {
+      const data = await api(`/api/crm/workspaces/${encodeURIComponent(workspaceId)}/stages`);
+      const stages = (data.stages || []).slice().sort((a, b) => a.stage_no - b.stage_no);
+      if (!stages.length) return;
+      box.hidden = false;
+      for (const stage of stages) {
+        const li = document.createElement("li");
+        const label = document.createElement("b");
+        label.textContent = STAGE_LABEL[stage.stage_no] || `Stage ${stage.stage_no}`;
+        const status = document.createElement("span");
+        status.className = "pill " + (stage.status === "approved" ? "ok" : stage.status === "outdated" ? "warn" : "");
+        status.textContent = STAGE_STATUS[stage.status] || stage.status;
+        li.append(label, " ", status);
+        if (stage.revision) {
+          const sub = document.createElement("span");
+          sub.className = "sub";
+          sub.textContent = `r${stage.revision}${stage.approved_at ? " · " + new Date(stage.approved_at).toLocaleDateString("ru-RU") : ""}`;
+          li.append(sub);
+        }
+        list.append(li);
+      }
+    } catch (error) {
+      box.hidden = true;
+    }
+  }
+
   // ---------- кейс ----------
   function renderCase({ client, workspaces }) {
     const note = $("case-status");
     const create = $("case-create");
     const open = $("case-open");
+    const request = $("case-request");
+    state.currentWorkspaceId = (workspaces || [])[0]?.id || null;
     if (!note || !create || !open) return;
     create.disabled = false;
     open.hidden = true;
+    if (request) request.hidden = true;
     const workspace = (workspaces || [])[0] || null;
     if (!client) {
       note.className = "auditnote";
       note.textContent = "Кейс ещё не создан.";
       create.hidden = false;
+      $("case-stages").hidden = true;
       return;
     }
     if (!workspace) {
       note.className = "auditnote";
       note.textContent = `Клиент создан, кейс ещё не создан.`;
       create.hidden = false;
+      $("case-stages").hidden = true;
       return;
     }
     create.hidden = true;
@@ -435,8 +484,35 @@
     if (workspace.console_url) {
       open.href = workspace.console_url;
       open.hidden = false;
+    } else if (request) {
+      request.hidden = false;
+      request.textContent = workspace.builder_requested_at
+        ? "Проект запрошен — ждём Builder"
+        : "Запросить проект в Builder";
     }
     loadCaseDocuments(workspace.id);
+    loadCaseStages(workspace.id);
+  }
+
+  const caseRequest = $("case-request");
+  if (caseRequest) {
+    caseRequest.addEventListener("click", async () => {
+      const workspaceId = state.currentWorkspaceId;
+      if (!workspaceId) return;
+      caseRequest.disabled = true;
+      try {
+        await api(`/api/crm/workspaces/${encodeURIComponent(workspaceId)}/request-builder`, {
+          method: "POST",
+          body: "{}",
+        });
+        await openLead(state.currentId);
+        say("Запрос отправлен: Builder создаст клиента в течение 5 минут", "ok");
+      } catch (error) {
+        say(error.message, "err");
+      } finally {
+        caseRequest.disabled = false;
+      }
+    });
   }
 
   $("case-create").addEventListener("click", async () => {

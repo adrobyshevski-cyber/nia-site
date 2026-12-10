@@ -101,6 +101,7 @@ const MIGRATIONS = [
   "0005_audit_runs.sql",
   "0006_backfill_audit_runs.sql",
   "0007_client_documents.sql",
+  "0008_builder_request.sql",
 ].map((name) => ({
   name,
   sql: readFileSync(new URL(`../migrations/${name}`, import.meta.url), "utf8"),
