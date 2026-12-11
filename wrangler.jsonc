@@ -25,9 +25,9 @@
     // Чистка — worker.js → scheduled, раз в сутки в 03:00 UTC.
     "CRM_RETENTION_DAYS": "180",
     // Адрес Console (Builder) для кнопки «Кейс/Console» в карточке.
-    // Локально — 127.0.0.1:3000; после туннеля — https://console.narrativeintelligence.ru.
+    // Туннель nia-builder: console.* под Cloudflare Access (владелец).
     // Без слеша на конце; ссылка строится как <база>/clients/<builder_client_id>.
-    "BUILDER_CONSOLE_URL": "http://127.0.0.1:3000"
+    "BUILDER_CONSOLE_URL": "https://console.narrativeintelligence.ru"
   },
   // Напоминания CRM по deals.next_step_at (см. worker.js → scheduled).
   // Каждые 15 минут: deals.reminded_at не даёт отправить дважды.
