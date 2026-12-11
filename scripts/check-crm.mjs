@@ -42,6 +42,7 @@ import {
   handleBridge,
   linkWorkspace,
   pendingWorkspaces,
+  workspacesForBridge,
 } from "../lib/workspaces.js";
 
 let failed = 0;
@@ -926,6 +927,28 @@ async function main() {
     const card = await getLeadWorkspace({ DB: db }, leadId);
     assert(card.client.id === first.client.id, "карточка не видит клиента");
     assert(card.workspaces.length === 1, "карточка не видит кейс");
+  });
+
+  await check("bridge: пагинация кейсов limit/offset", async () => {
+    const { db } = freshDb();
+    for (let i = 0; i < 3; i += 1) {
+      const leadId = await recordLead({ DB: db }, {
+        source: "manual",
+        name: `\u041a\u0435\u0439\u0441 ${i}`,
+        email: `k${i}@example.ru`,
+      });
+      assert(leadId, `лид ${i} не создался`);
+      await convertLeadToWorkspace({ DB: db }, leadId);
+    }
+    const first = await workspacesForBridge({ DB: db }, { limit: 2, offset: 0 });
+    assert(first.total === 3, `total: ${first.total}`);
+    assert(first.items.length === 2, `страница 1: ${first.items.length}`);
+    const second = await workspacesForBridge({ DB: db }, { limit: 2, offset: 2 });
+    assert(second.items.length === 1, `страница 2: ${second.items.length}`);
+    const ids = new Set([...first.items, ...second.items].map((row) => row.id));
+    assert(ids.size === 3, "пагинация дублирует или теряет кейсы");
+    const capped = await workspacesForBridge({ DB: db }, { limit: 1000 });
+    assert(capped.limit === 200, `limit не ограничен: ${capped.limit}`);
   });
 
   await check("pending → link → stages обновляют read-model", async () => {
