@@ -886,6 +886,29 @@ async function main() {
 
   console.log("check-crm: клиенты и кейсы");
 
+  await check("ссылка на Console берётся из BUILDER_CONSOLE_URL", async () => {
+    const { db } = freshDb();
+    const leadId = await recordLead({ DB: db }, DEMO_LEAD);
+    const created = await convertLeadToWorkspace(
+      { DB: db, BUILDER_CONSOLE_URL: "https://console.example.test/" },
+      leadId,
+    );
+    const linked = await linkWorkspace(
+      { DB: db, BUILDER_CONSOLE_URL: "https://console.example.test/" },
+      created.workspace.id,
+      { builder_client_id: "builder-console-1" },
+    );
+    assert(
+      linked.console_url === "https://console.example.test/clients/builder-console-1",
+      `console_url: ${linked.console_url}`,
+    );
+    const fallback = await getLeadWorkspace({ DB: db }, leadId);
+    assert(
+      fallback.workspaces[0].console_url === "http://127.0.0.1:3000/clients/builder-console-1",
+      `дефолтный console_url: ${fallback.workspaces[0]?.console_url}`,
+    );
+  });
+
   await check("convertLeadToWorkspace создаёт клиента и кейс идемпотентно", async () => {
     const { db } = freshDb();
     const leadId = await recordLead({ DB: db }, DEMO_LEAD);

@@ -23,7 +23,11 @@
     "AUDIT_AUTO_PUBLISH": "1",
     // CRM: сколько дней хранить персональные данные лида (152-ФЗ).
     // Чистка — worker.js → scheduled, раз в сутки в 03:00 UTC.
-    "CRM_RETENTION_DAYS": "180"
+    "CRM_RETENTION_DAYS": "180",
+    // Адрес Console (Builder) для кнопки «Кейс/Console» в карточке.
+    // Локально — 127.0.0.1:3000; после туннеля — https://console.narrativeintelligence.ru.
+    // Без слеша на конце; ссылка строится как <база>/clients/<builder_client_id>.
+    "BUILDER_CONSOLE_URL": "http://127.0.0.1:3000"
   },
   // Напоминания CRM по deals.next_step_at (см. worker.js → scheduled).
   // Каждые 15 минут: deals.reminded_at не даёт отправить дважды.
