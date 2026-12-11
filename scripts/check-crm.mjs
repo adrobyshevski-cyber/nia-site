@@ -920,6 +920,20 @@ async function main() {
     assert(linked.status === "active", `статус: ${linked.status}`);
     assert((await pendingWorkspaces({ DB: db })).items.length === 0, "кейс остался pending");
 
+    // Повторный link тем же id идемпотентен, а перепривязка к другому — запрещена:
+    // иначе встречный sync каждый прогон плодит новые кейсы.
+    const again = await linkWorkspace({ DB: db }, created.workspace.id, { builder_client_id: "builder-case-1" });
+    assert(again.builder_client_id === "builder-case-1", "повторный link изменил id");
+    let relinkError = null;
+    try {
+      await linkWorkspace({ DB: db }, created.workspace.id, { builder_client_id: "builder-case-2" });
+    } catch (error) {
+      relinkError = error;
+    }
+    assert(relinkError && /уже связан/.test(relinkError.message), "перепривязка должна быть запрещена");
+    const after = await pendingWorkspaces({ DB: db });
+    assert(after.items.length === 0, "после перепривязки кейс вернулся в pending");
+
     const stages = await applyWorkspaceStages({ DB: db }, created.workspace.id, [
       { stage_no: 1, status: "approved", revision: 2, approved_at: "2026-11-30T00:00:00Z" },
       { stage_no: 2, status: "draft_ready", revision: 1 },
