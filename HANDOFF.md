@@ -421,7 +421,9 @@ npx wrangler deploy                                     # деплой без CI
 - Зачем: `scripts/sync-cases.py` в Builder ходит по кейсам CRM и звал `/cases`, который знал только `case_uid`/`crm_client_id`. Встречный проход (`from-builder`) создавал кейс для клиента Builder, а следующий прогон перепривязывал его к **новому** клиенту Builder — исходный оставался «unlinked» и цикл повторялся: **7 новых кейсов + 7 новых клиентов каждые 5 минут** (559 баз в D1 и в Builder к 05:15 2026-12-11).
 - Теперь Builder в `/api/integrations/cases` принимает `builder_client_id` и считает его идентичностью (см. `dissolved_brand/docs/HANDOFF.md` §0.21), а CRM не даёт молча перепривязать кейс — цикл остановлен.
 - Проверено на копии схемы: 3 прогона sync — `workspaces 7, clients 7, docs 4`, `failed 0`, число клиентов Builder не росло (559 → 559), `unlinked` = 0. Локальная D1 для проверки требует `wrangler d1 migrations apply nia-crm --local` (0005–0008), иначе `/documents` → 502 `no such table: client_documents`.
-- **Не сделано (нужно решение):** в прод-БД остались дубли — 559 кейсов/клиентов, из них реальных единицы (Бытхим + несколько демо). Удалять только после подтверждения владельца.
+- **Дубли удалены (2026-12-11, owner approved):** было 559 кейсов/клиентов в D1 (7 тестовых имён по 75 + «Клиент A» ×30 + «СЕГОДНЯ» ×2), осталось **11** кейсов/клиентов, 8 документов и 6 стадий Бытхима не тронуты. Шаги: `wrangler d1 export` в бэкап → SQL (удаление children/rows, затем `UPDATE builder_client_id` — на таблице висит `UNIQUE`, поэтому сначала удаления) → репетиция на дампе локально → `wrangler d1 execute --remote --file` → связи восстановлены через Builder `/api/integrations/cases` с `builder_client_id` (`/cases/unlinked` = 0, все 11 пар сошлись в обе стороны).
+  - Бэкап прод-D1: `dissolved_brand/var/backups/nia-crm-pre-dedup.sql`; план/скрипты — `dissolved_brand/var/run/_dedup_crm*`, `_dedup_builder.py`.
+  - В Builder осталось тоже 11 клиентов (каскадное удаление 548, у каждого — `client.deleted` в аудите).
 
 ### Что уже есть
 
