@@ -274,10 +274,53 @@ async function main() {
     assert((await listLeads({ DB: db }, { q: "нет-такого" })).items.length === 0, "ложное совпадение");
   });
 
-  await check("символы % и _ в поиске экранируются", async () => {
+  await check("поиск по кириллице не зависит от регистра и ё", async () => {
+    const { db } = freshDb();
+    await recordLead({ DB: db }, { source: "manual", name: "Бытхим", email: "info@bythim.ru" });
+    await recordLead({ DB: db }, { source: "manual", name: "Алёнка", email: "hello@alenka.ru" });
+    for (const q of ["бытхим", "БЫТХИМ", "Бытхим", "алёнка", "АЛЕНКА", "аленка"]) {
+      const { items, total } = await listLeads({ DB: db }, { q });
+      assert(items.length === 1, `поиск «${q}» дал ${items.length}`);
+      assert(total === 1, `total для «${q}»: ${total}`);
+    }
+    const lower = await listLeads({ DB: db }, { q: "бытх" });
+    assert(lower.items[0].name === "Бытхим", "подстрока в нижнем регистре не нашлась");
+  });
+
+  await check("поиск по кириллице работает с limit/offset и не выходит за фильтры", async () => {
+    const { db } = freshDb();
+    for (const name of ["Практика 1", "практика 2", "Практика 3"]) {
+      await recordLead({ DB: db }, { source: "demo", name, email: `${name.replace(/\s/g, "")}@example.ru` });
+    }
+    await recordLead({ DB: db }, { source: "manual", name: "Практика скрытая", email: "manual@example.ru" });
+    const first = await listLeads({ DB: db }, { q: "ПРАКТИКА", limit: 2 });
+    assert(first.total === 4, `total: ${first.total}`);
+    assert(first.items.length === 2, `первая страница: ${first.items.length}`);
+    const second = await listLeads({ DB: db }, { q: "ПРАКТИКА", limit: 2, offset: 2 });
+    assert(second.items.length === 2, `вторая страница: ${second.items.length}`);
+    const ids = new Set([...first.items, ...second.items].map((row) => row.id));
+    assert(ids.size === 4, "пагинация дублирует или теряет лиды");
+    const demo = await listLeads({ DB: db }, { q: "практика", source: "demo" });
+    assert(demo.total === 3 && demo.items.length === 3, "поиск игнорирует фильтр источника");
+  });
+
+  await check("CSV лидов учитывает поиск по кириллице", async () => {
+    const { db } = freshDb();
+    await recordLead({ DB: db }, { source: "manual", name: "Бытхим", email: "info@bythim.ru" });
+    await recordLead({ DB: db }, { source: "manual", name: "Другое", email: "other@example.ru" });
+    const csv = await exportLeadsCsv({ DB: db }, { q: "бытхим" });
+    const lines = csv.split("\r\n").filter(Boolean);
+    assert(lines.length === 2, `строк в CSV: ${lines.length}`);
+    assert(lines[1].includes("Бытхим"), "в CSV не тот лид");
+  });
+
+  await check("символы % и _ в поиске — буквальные", async () => {
     const { db } = await seed();
     assert((await listLeads({ DB: db }, { q: "%" })).items.length === 0, "% не должен совпадать со всеми");
     assert((await listLeads({ DB: db }, { q: "_" })).items.length === 0, "_ не должен совпадать со всеми");
+    const literal = await recordLead({ DB: db }, { source: "manual", name: "Скидка 50%", email: "promo@example.ru" });
+    assert(literal, "лид с % не создался");
+    assert((await listLeads({ DB: db }, { q: "50%" })).items.length === 1, "% должен искаться как символ");
   });
 
   await check("limit и offset ограничены и работают", async () => {
