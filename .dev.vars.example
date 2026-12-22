@@ -24,3 +24,6 @@ AUDIT_INTERNAL_TOKEN=
 
 # Локальный bridge CRM ↔ Builder: тот же токен в dissolved_brand/.env (NIA_BRIDGE_TOKEN).
 BRIDGE_TOKEN=
+
+# Optional Cloudflare Turnstile: set the Worker secret and TURNSTILE_SITE_KEY in public/lead.js.
+# TURNSTILE_SECRET=

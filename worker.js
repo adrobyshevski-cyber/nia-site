@@ -22,11 +22,11 @@ const HSTS = "max-age=15552000"; // 180 дней, без includeSubDomains
  * Директивы ниже всё равно закрывают внешние скрипты, шрифты и утечки через connect-src.
  */
 const CSP = [
-  "script-src 'self' 'unsafe-inline'",
+  "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
+  "img-src 'self' data: https://challenges.cloudflare.com",
   "font-src 'self'",
-  "connect-src 'self' https://api.web3forms.com",
+  "connect-src 'self' https://api.web3forms.com https://challenges.cloudflare.com",
   "form-action 'self' https://api.web3forms.com",
   "base-uri 'none'",
   "object-src 'none'",

@@ -9,11 +9,14 @@ import worker from "../worker.js";
 const calls = [];
 const realFetch = globalThis.fetch;
 
-function mockFetch({ telegramStatus = 200 } = {}) {
+function mockFetch({ telegramStatus = 200, turnstileSuccess = true } = {}) {
   globalThis.fetch = async (url, init) => {
     calls.push({ url, body: JSON.parse(init.body) });
     if (url.includes("api.telegram.org")) {
       return new Response(JSON.stringify({ ok: telegramStatus === 200 }), { status: telegramStatus });
+    }
+    if (url.includes("challenges.cloudflare.com/turnstile")) {
+      return new Response(JSON.stringify({ success: turnstileSuccess }), { status: 200 });
     }
     return new Response("unexpected", { status: 500 });
   };
@@ -21,12 +24,14 @@ function mockFetch({ telegramStatus = 200 } = {}) {
 
 const ENV = { TELEGRAM_BOT_TOKEN: "123:abc", TELEGRAM_CHAT_ID: "42" };
 
-function post(payload, env = ENV) {
+function post(payload, env = ENV, extraHeaders = undefined) {
   const isForm = payload instanceof FormData;
+  const headers = isForm ? {} : { "content-type": "application/json" };
+  if (extraHeaders) Object.assign(headers, extraHeaders);
   return handleLead(
     new Request("https://narrativeintelligence.ru/api/lead", {
       method: "POST",
-      headers: isForm ? {} : { "content-type": "application/json" },
+      headers,
       body: isForm ? payload : JSON.stringify(payload),
     }),
     env,
@@ -251,6 +256,56 @@ await check("POST /api/lead через worker роутится в обработ
     { ASSETS: { fetch: async () => new Response("asset") } }, // без секретов
   );
   assert(res.status === 502, `без секретов ожидали 502, получили ${res.status}`);
+});
+
+await check("rate limit: порог на IP и 429 при превышении", async () => {
+  mockFetch();
+  const store = new Map();
+  const kv = {
+    get: async (key) => store.get(key) ?? null,
+    put: async (key, value) => { store.set(key, value); },
+  };
+  const env = { ...ENV, AUDIT_KV: kv, LEAD_RATE_SHORT_MAX: "2", SESSION_SECRET: "s" };
+  const headers = { "cf-connecting-ip": "203.0.113.10" };
+  for (let i = 0; i < 2; i += 1) {
+    const ok = await post({ kind: "contact", email: "a@b.co", message: "x", elapsed: 9000 }, env, headers);
+    assert(ok.status === 200, `заявка ${i + 1}: ожидали 200, получили ${ok.status}`);
+  }
+  const blocked = await post({ kind: "contact", email: "a@b.co", message: "x", elapsed: 9000 }, env, headers);
+  assert(blocked.status === 429, `третья заявка должна быть 429, получили ${blocked.status}`);
+  const other = await post({ kind: "contact", email: "a@b.co", message: "x", elapsed: 9000 }, env, {
+    "cf-connecting-ip": "203.0.113.11",
+  });
+  assert(other.status === 200, "другой IP не должен блокироваться");
+});
+
+await check("Turnstile: при включённом секрете без токена — 403 и нет Telegram", async () => {
+  mockFetch();
+  const env = { ...ENV, TURNSTILE_SECRET: "secret" };
+  const res = await post({ kind: "contact", email: "a@b.co", message: "x", elapsed: 9000 }, env);
+  assert(res.status === 403, `ожидали 403, получили ${res.status}`);
+  assert(calls.length === 0, "без токена не должно быть сетевых запросов");
+});
+
+await check("Turnstile: невалидный токен отклоняется", async () => {
+  mockFetch({ turnstileSuccess: false });
+  const env = { ...ENV, TURNSTILE_SECRET: "secret" };
+  const res = await post({
+    kind: "contact", email: "a@b.co", message: "x", elapsed: 9000, turnstile_token: "bad",
+  }, env);
+  assert(res.status === 403, `ожидали 403, получили ${res.status}`);
+  assert(calls.length === 1 && calls[0].url.includes("siteverify"), "должна быть проверка токена");
+});
+
+await check("Turnstile: валидный токен пропускает заявку", async () => {
+  mockFetch();
+  const env = { ...ENV, TURNSTILE_SECRET: "secret" };
+  const res = await post({
+    kind: "contact", email: "a@b.co", message: "x", elapsed: 9000, turnstile_token: "ok",
+  }, env);
+  const body = await res.json();
+  assert(res.status === 200 && body.ok, `ожидали 200/ok, получили ${res.status} ${JSON.stringify(body)}`);
+  assert(calls.length === 2, `ожидали siteverify + Telegram, получили ${calls.length}`);
 });
 
 globalThis.fetch = realFetch;

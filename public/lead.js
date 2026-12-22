@@ -14,6 +14,11 @@
 (function () {
   var WEB3FORMS_KEY = "6655e6f0-b22f-4865-9938-533a3ac0d6aa";
   var WEB3FORMS_URL = "https://api.web3forms.com/submit";
+  // Optional Cloudflare Turnstile. Leave empty to keep the current behaviour;
+  // when both this site key and the Worker TURNSTILE_SECRET are set, /api/lead
+  // requires a valid token.
+  var TURNSTILE_SITE_KEY = "";
+  var TURNSTILE_SCRIPT_URL = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
   var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
 
   function field(data, name) {
@@ -163,6 +168,57 @@
   }
 
   var SUCCESS_TEXT = "Спасибо! Заявка отправлена. В ближайшее время с вами свяжутся для обсуждения проекта.";
+  var turnstileScriptRequested = false;
+
+  function loadTurnstileScript() {
+    if (!TURNSTILE_SITE_KEY || turnstileScriptRequested) return;
+    turnstileScriptRequested = true;
+    var script = document.createElement("script");
+    script.src = TURNSTILE_SCRIPT_URL;
+    script.async = true;
+    script.defer = true;
+    document.head.appendChild(script);
+  }
+
+  function mountTurnstile(form) {
+    if (!TURNSTILE_SITE_KEY) return;
+    loadTurnstileScript();
+    var box = document.createElement("div");
+    box.className = "nia-turnstile";
+    box.style.cssText = "margin:12px 0;min-height:65px";
+    var submit = form.querySelector('button[type="submit"]');
+    if (submit && submit.parentNode) submit.parentNode.insertBefore(box, submit);
+    else form.appendChild(box);
+    var tries = 0;
+    var timer = setInterval(function () {
+      tries += 1;
+      if (window.turnstile) {
+        clearInterval(timer);
+        if (box.dataset.rendered === "1") return;
+        box.dataset.rendered = "1";
+        try {
+          var widgetId = window.turnstile.render(box, {
+            sitekey: TURNSTILE_SITE_KEY,
+            callback: function (token) { form.dataset.turnstileToken = token || ""; },
+            "expired-callback": function () { form.dataset.turnstileToken = ""; },
+            "error-callback": function () { form.dataset.turnstileToken = ""; },
+          });
+          form.dataset.turnstileWidgetId = String(widgetId);
+        } catch (e) {
+          form.dataset.turnstileToken = "";
+        }
+      } else if (tries > 100) {
+        clearInterval(timer);
+      }
+    }, 200);
+  }
+
+  function resetTurnstile(form) {
+    form.dataset.turnstileToken = "";
+    if (window.turnstile && form.dataset.turnstileWidgetId) {
+      try { window.turnstile.reset(form.dataset.turnstileWidgetId); } catch (e) {}
+    }
+  }
 
   function mount(form) {
     if (form.dataset.niaLeadReady === "1") return;
@@ -170,6 +226,7 @@
 
     var startedAt = Date.now();
     var button = form.querySelector('button[type="submit"]');
+    mountTurnstile(form);
 
     form.addEventListener("input", function () {
       var status = form.querySelector("[data-nia-lead-status]");
@@ -189,10 +246,14 @@
       if (!EMAIL_RE.test(email)) return setStatus(form, "Проверьте адрес электронной почты.", true);
       if (kind === "audit" && !website) return setStatus(form, "Укажите адрес сайта для аудита.", true);
       if (kind === "contact" && !message) return setStatus(form, "Опишите задачу — хотя бы одним предложением.", true);
+      if (TURNSTILE_SITE_KEY && !form.dataset.turnstileToken) {
+        return setStatus(form, "Подтвердите, что вы не робот.", true);
+      }
 
       data.set("kind", kind);
       data.set("page", location.pathname);
       data.set("elapsed", String(Date.now() - startedAt));
+      if (TURNSTILE_SITE_KEY) data.set("turnstile_token", form.dataset.turnstileToken || "");
 
       form.dataset.busy = "1";
       if (button) button.disabled = true;
@@ -206,6 +267,7 @@
 
           if (delivered) {
             form.reset();
+            resetTurnstile(form);
             startedAt = Date.now();
             setStatus(form, SUCCESS_TEXT, false);
             showServiceDialog({ title: "Заявка отправлена", text: SUCCESS_TEXT });

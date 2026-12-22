@@ -115,6 +115,8 @@ _archive/                       исходные zip-архивы (в git не �
 контакты из `/demo` попадают туда же при выдаче отчёта (источник `demo` + `report_token`).
 Если D1 недоступна, заявка всё равно уходит в Telegram — CRM не блокирует приём.
 
+**Антиспам (2026-12-22).** В `lib/lead.js` добавлен rate limit в `AUDIT_KV` по SHA-256 хешу IP: по умолчанию 5 заявок за 10 минут и 20 в сутки на IP (env `LEAD_RATE_SHORT_MAX`, `LEAD_RATE_DAY_MAX`); превышение — `429`. Опционально поддерживается Cloudflare Turnstile: `TURNSTILE_SITE_KEY` в `public/lead.js` + секрет Worker'а `TURNSTILE_SECRET`, при включённом секрете `/api/lead` без валидного токена отвечает `403`. CSP в `worker.js` разрешает `https://challenges.cloudflare.com`.
+
 ## 4. Редакционный процесс
 
 Источник правды — `content/articles/*.md`, `public/insights/` генерируется.
