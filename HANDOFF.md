@@ -196,7 +196,7 @@ CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=9c43f65513791f4aaf18522bf44c7d28 
 | `/demo` | `node scripts/check-audit.mjs` | 49: URL/телефон, лимиты устройства и IP, квота события, конкуренты (до 2, дубли/свой сайт), маппинг состояний StoryAudit, авто-публикация (вкл/выкл/отказ), архив отчёта, HTML-файл в Telegram, деградация при сбоях |
 | CRM | `node scripts/check-crm.mjs` | 65: схема на настоящем SQLite, напоминания, дедуп по `report_token`, поиск/фильтры, сделки, активность стадий, каскад при удалении, 401/403/503/404 API, документы, from-builder, скрытие builder |
 | /healthz | `node scripts/check-health.mjs` | 5: без D1 — 200/skipped, живая D1 — 200/ok, сбой D1 — 503/error, файлы google*/yandex*.html — 200 без 307, обычные .html не затронуты |
-| SEO сборки | `python scripts/seo_audit.py` | 9 индексируемых: sitemap ↔ noindex, canonical/OG/Twitter, title/description (с проверкой обрыва), H1, JSON-LD (Service/FAQ/Breadcrumb/Organization), RSS, OG-файлы, заглушки |
+| SEO сборки | `python scripts/seo_audit.py` | 11 индексируемых: sitemap ↔ noindex, canonical/OG/Twitter, title/description (с проверкой обрыва), H1, JSON-LD (Service/FAQ/Breadcrumb/Organization), RSS, OG-файлы, заглушки |
 | Статика и SEO | `python scripts/check-links.py` | 200+ ссылок, редиректы, формы, canonical/OG, sitemap ↔ noindex, дубли id |
 | Сборка актуальна | CI: `build-insights.py` + `git diff --quiet -- public` | забыл пересобрать → красный пуш |
 
@@ -224,9 +224,9 @@ public/studio/      вход и приложение; import.js — импорт
 
 ## 9. SEO
 
-Canonical и OG/Twitter на всех индексируемых страницах, `sitemap.xml` из сборки (9 URL = ровно индексируемые, включая 2 кейса от 2026-12-08), `robots.txt` с `Disallow: /api/`, `/studio`, `/crm`, `/demo`, `/privacy`, `/r/`, 301 с `www` на apex в `worker.js`, иконки и `site.webmanifest`, `noindex` на заглушках практик и отчётах `/r/` (`X-Robots-Tag`).
+Canonical и OG/Twitter на всех индексируемых страницах, `sitemap.xml` из сборки (11 URL = ровно индексируемые, включая 4 кейса), `robots.txt` с `Disallow: /api/`, `/studio`, `/crm`, `/demo`, `/privacy`, `/r/`, 301 с `www` на apex в `worker.js`, иконки и `site.webmanifest`, `noindex` на заглушках практик и отчётах `/r/` (`X-Robots-Tag`).
 
-JSON-LD: `Organization` (+ email, contactPoint, knowsAbout) + `WebSite` на главной; `Service` + `FAQPage` (6 вопросов из блока «Частые вопросы») + `BreadcrumbList` на `/audit/`; `Service` + `BreadcrumbList` на `/brand/`; `Article` + `BreadcrumbList` на статьях. RSS `insights/feed.xml` (+ `alternate` на статьях и каталоге), уникальные OG-картинки статей (`scripts/make-article-og.py`), блок «Материалы по теме» на `/audit/` и `/brand/`, внутренние ссылки статья ↔ сервис.
+JSON-LD: `Organization` (+ email, contactPoint, knowsAbout, `sameAs` LinkedIn) + `WebSite` на главной; `Service` + `FAQPage` (6 вопросов из блока «Частые вопросы») + `BreadcrumbList` на `/audit/`; `Service` + `BreadcrumbList` на `/brand/`; `Article` + `BreadcrumbList` на статьях. RSS `insights/feed.xml` (+ `alternate` на статьях и каталоге), уникальные OG-картинки статей (`scripts/make-article-og.py`), блок «Материалы по теме» на `/audit/` и `/brand/`, внутренние ссылки статья ↔ сервис.
 
 Подробно — **`docs/SEO.md`** (baseline, ручные `site:`-проверки, верификация, IndexNow, чек-лист статьи, задачи владельца).
 
@@ -245,7 +245,7 @@ JSON-LD: `Organization` (+ email, contactPoint, knowsAbout) + `WebSite` на г�
 | Задача | Статус |
 |---|---|
 | Google Search Console | ✅ домен подтверждён (2026-12-04); осталось добавить `sitemap.xml` и Request indexing, если ещё нет |
-| Яндекс Вебмастер | файл `yandex_4fa83fc68c671980.html` добавлен и отдаётся с 200; если статус ещё не подтверждён — нажать «Проверить». 2026-12-20: `https://narrativeintelligence.ru/sitemap.xml` (9 URL) добавлен в «Файлы Sitemap» и поставлен в очередь на обработку (read-only снят); через 1–2 дня проверить статус «Успешно» и «Страницы в поиске». IndexNow был отправлен (202, 7 URL на 2026-12-04) |
+| Яндекс Вебмастер | файл `yandex_4fa83fc68c671980.html` добавлен и отдаётся с 200; если статус ещё не подтверждён — нажать «Проверить». 2026-12-20: `https://narrativeintelligence.ru/sitemap.xml` (11 URL) добавлен в «Файлы Sitemap» и поставлен в очередь на обработку (read-only снят); через 1–2 дня проверить статус «Успешно» и «Страницы в поиске». IndexNow был отправлен (202, 7 URL на 2026-12-04) |
 | Cloudflare Web Analytics | не включено — включить в дашборде зоны (или прислать beacon-сниппет) |
 | Baseline индексации | зафиксировать через 1–2 недели в `docs/SEO.md` |
 
@@ -539,7 +539,7 @@ Retention CRM: dry-run показал 0 лидов с ПД старше 180 дн
 
 | Блок | Статус | Где смотреть |
 |---|---|---|
-| Сайт, insights, SEO | работает, 21 HTML (9 индексируемых), 275 ссылок без проблем; schema/RSS/OG/IndexNow; кейсы `content/cases` → `/brand/na-sleduyushchiy/`, `/brand/svoy-post/` | §2, §4.1, §7, §9, `docs/SEO.md` |
+| Сайт, insights, SEO | работает, 23 HTML (11 индексируемых), 299 ссылок без проблем; schema/RSS/OG/IndexNow; кейсы `content/cases` → `/brand/na-sleduyushchiy/`, `/brand/svoy-post/`, `/brand/perezagruzka-case-self-control/`, `/brand/segodnya-case-skincare/` | §2, §4.1, §7, §9, `docs/SEO.md` |
 | Заявки (Telegram + CRM) | работает, автозапись в D1 | §3 |
 | /studio (редакция) | работает | §8 |
 | /demo (экспресс-аудит) | работает, авто-публикация, до 2 конкурентов | §10 |

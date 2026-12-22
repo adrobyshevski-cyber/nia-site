@@ -10,12 +10,12 @@
 
 | Что | Состояние |
 |---|---|
-| Индексируемых страниц | 9: `/`, `/audit/`, `/brand/`, `/insights/`, 3 статьи, 2 кейса (`/brand/na-sleduyushchiy/`, `/brand/svoy-post/`) |
-| `sitemap.xml` | 9 URL, абсолютные https, lastmod, совпадает с индексируемыми |
+| Индексируемых страниц | 11: `/`, `/audit/`, `/brand/`, `/insights/`, 3 статьи, 4 кейса (`/brand/na-sleduyushchiy/`, `/brand/svoy-post/`, `/brand/perezagruzka-case-self-control/`, `/brand/segodnya-case-skincare/`) |
+| `sitemap.xml` | 11 URL, абсолютные https, lastmod, совпадает с индексируемыми |
 | `robots.txt` | `Sitemap:` есть; закрыты `/api/`, `/studio`, `/crm`, `/demo`, `/privacy`, `/r/` |
 | Заглушки практик | `practices/audit.html`, `brand.html` — `noindex` + meta refresh |
 | Мета | title 10–70, description 50–200, canonical, OG, Twitter Card, `lang="ru"`, один H1 |
-| JSON-LD | `Organization` + `WebSite` на главной; `Article` + `BreadcrumbList` на статьях |
+| JSON-LD | `Organization` (+ `sameAs` LinkedIn) + `WebSite` на главной; `Article` + `BreadcrumbList` на статьях |
 | Отчёты `/r/<token>/` | `X-Robots-Tag: noindex, nofollow`, `Disallow: /r/` |
 | IndexNow | ключ `public/<key>.txt`, `scripts/indexnow.py` (Яндекс и Bing) |
 | Верификация поисковиков | Google — домен подтверждён (2026-12-04); Яндекс — HTML-файл `yandex_4fa83fc68c671980.html` отдаётся с 200 (статус в кабинете) |
@@ -43,7 +43,7 @@
 
 | Запрос | Что смотреть |
 |---|---|
-| `site:narrativeintelligence.ru` (Google) | число страниц; должны быть 9 индексируемых |
+| `site:narrativeintelligence.ru` (Google) | число страниц; должны быть 11 индексируемых |
 | `site:narrativeintelligence.ru` (Яндекс) | число страниц; «Найдено» + сниппеты |
 | `narrativeintelligence.ru` | брендовый результат без `site:` |
 | `narrative intelligence agency аудит` | попадание в топ-50/100 |
@@ -70,10 +70,10 @@
 7. **Sitemaps** (слева) → **Добавить новый sitemap** → вставить полный адрес
    `https://narrativeintelligence.ru/sitemap.xml` → **Отправить**. Для Domain
    property относительный `sitemap.xml` тоже принимается, но полный URL надёжнее.
-   Должен появиться статус «Успешно», **9 URL**.
+   Должен появиться статус «Успешно», **11 URL**.
 8. **Проверка URL** (сверху): вставить `https://narrativeintelligence.ru/` →
    «Проверить URL» → **Запросить индексирование**. Повторить для `/audit/`,
-   `/brand/`, `/insights/`, трёх статей и двух кейсов. Лимит ~10 запросов в день — можно
+   `/brand/`, `/insights/`, трёх статей и четырёх кейсов. Лимит ~10 запросов в день — можно
    растянуть на два дня, ничего не сломается.
 9. Через 3–7 дней: **Индексирование → Страницы** — сколько проиндексировано и
    почему остальные нет («Обнаружено, не проиндексировано» — норма для нового
@@ -122,8 +122,8 @@ Google даст файл `google<token>.html`. Прислать мне имя и
   **Страницы в поиске** и **Диагностика** (они доступны на чтение).
 
 **Обновление 2026-12-20:** read-only снят. `https://narrativeintelligence.ru/sitemap.xml`
-(9 URL) добавлен в Вебмастере и поставлен в очередь на обработку. Через 1–2 дня
-проверить: **Индексирование → Файлы Sitemap** — статус «Успешно», 9 URL;
+(11 URL) добавлен в Вебмастере и поставлен в очередь на обработку. Через 1–2 дня
+проверить: **Индексирование → Файлы Sitemap** — статус «Успешно», 11 URL;
 **Индексирование → Страницы в поиске** — сколько попало в индекс; **Диагностика** —
 ошибки обхода, 4xx/5xx, дубли.
 
@@ -172,7 +172,7 @@ Google IndexNow не использует — для него sitemap + URL Insp
 - Когда запускать: после публикации статьи/новой страницы или смены title/description.
 - Журнал: **2026-12-04** — отправлены 7 URL (на тот момент); `api.indexnow.org` → 202,
   `yandex.com/indexnow` → 202 `{"success":true}`. После добавления 2 кейсов
-  (2026-12-08, в sitemap 9 URL) повторно не отправлялось — при желании запустить
+  (2026-12-08, в sitemap 11 URL) повторно не отправлялось — при желании запустить
   `python scripts/indexnow.py`.
 
 ---
