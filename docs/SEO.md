@@ -171,9 +171,9 @@ Google IndexNow не использует — для него sitemap + URL Insp
 - В GitHub: Actions → **SEO** → Run workflow → `indexnow: true`.
 - Когда запускать: после публикации статьи/новой страницы или смены title/description.
 - Журнал: **2026-12-04** — отправлены 7 URL (на тот момент); `api.indexnow.org` → 202,
-  `yandex.com/indexnow` → 202 `{"success":true}`. После добавления 2 кейсов
-  (2026-12-08, в sitemap 11 URL) повторно не отправлялось — при желании запустить
-  `python scripts/indexnow.py`.
+  `yandex.com/indexnow` → 202 `{"success":true}`.
+- Журнал: **2026-12-20** — после деплоя отправлены все 11 URL (4 кейса + ссылка
+  LinkedIn): `api.indexnow.org` → 200, `yandex.com/indexnow` → 200 `{"success":true}`.
 
 ---
 
